@@ -186,3 +186,33 @@ test('all 8 stations provide comprehensive textbook coreRole, keyTerm glossary, 
     }
   }
 });
+
+test('all 8 stations stay within Grade 5 reading-speed conciseness budgets', () => {
+  for (const station of STATIONS) {
+    assert.ok(
+      station.takeaway.length <= 26,
+      `Station ${station.id} takeaway too long (${station.takeaway.length})`
+    );
+    assert.ok(
+      station.ipo.input.length <= 24 &&
+        station.ipo.process.length <= 24 &&
+        station.ipo.output.length <= 24,
+      `Station ${station.id} IPO text too long`
+    );
+    assert.ok(
+      station.mythBuster.myth.length <= 24 && station.mythBuster.truth.length <= 26,
+      `Station ${station.id} mythBuster too long`
+    );
+    for (const pt of station.sciencePoints) {
+      assert.ok(pt.length <= 28, `Station ${station.id} sciencePoint too long: ${pt}`);
+    }
+    for (const ext of station.textbookExtensions) {
+      assert.ok(ext.length <= 15, `Station ${station.id} extension too long: ${ext}`);
+    }
+    for (const seg of station.narration) {
+      assert.ok(seg.bubble.length <= 12, `Station ${station.id} bubble too long: ${seg.bubble}`);
+      assert.ok(seg.text.length <= 28, `Station ${station.id} narration too long: ${seg.text}`);
+    }
+  }
+});
+

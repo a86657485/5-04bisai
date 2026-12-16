@@ -49,10 +49,10 @@ interface IntegratedStagePlayerProps {
   compact?: boolean;
 }
 
-const IPO_STEPS: Array<{ key: IpoStage; step: string; label: string; en: string }> = [
-  { key: 'input', step: '01', label: '输入', en: 'Input' },
-  { key: 'process', step: '02', label: '处理', en: 'Process' },
-  { key: 'output', step: '03', label: '输出', en: 'Output' },
+const IPO_STEPS: Array<{ key: IpoStage; step: string; label: string }> = [
+  { key: 'input', step: '01', label: '输入' },
+  { key: 'process', step: '02', label: '处理' },
+  { key: 'output', step: '03', label: '输出' },
 ];
 
 export function IntegratedStagePlayer({
@@ -150,14 +150,6 @@ export function IntegratedStagePlayer({
           <span className="hidden sm:inline text-xs text-slate-600 truncate">
             {station.landmark}
           </span>
-          {!compact && (
-            <>
-              <span aria-hidden="true" className="hidden xl:inline text-slate-300">
-                ·
-              </span>
-              <span className="hidden xl:inline text-xs text-slate-500">{station.algoName}</span>
-            </>
-          )}
         </div>
 
         {/* Live 3-Step IPO Sync Tracker + Action */}
@@ -241,32 +233,31 @@ export function IntegratedStagePlayer({
             testId={canvasTestId}
           />
 
-          {/* Compact Dual-Character Companion Dialogue & Highlighted Narration */}
-          <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 flex items-start gap-3">
+          {/* Grade-5 Friendly Single-Sentence Companion Subtitle Bar */}
+          <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5 flex items-center gap-3">
             <CharacterAvatar
               speaker={activeNarration.speaker}
               size="md"
               className={
                 activeNarration.speaker === 'suan'
-                  ? 'ring-2 ring-sky-300 mt-0.5'
-                  : 'ring-2 ring-amber-300 mt-0.5'
+                  ? 'ring-2 ring-sky-300'
+                  : 'ring-2 ring-amber-300'
               }
             />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-0.5">
-                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <div className="flex items-center justify-between gap-2 text-xs mb-0.5">
+                <div className="flex items-center gap-1.5 min-w-0">
                   <span
-                    className={`font-bold ${
+                    className={`font-bold shrink-0 ${
                       activeNarration.speaker === 'suan' ? 'text-[#0369A1]' : 'text-amber-800'
                     }`}
                   >
                     {speakerMeta.name}
                   </span>
-                  <span className="text-slate-500">{speakerMeta.role}</span>
                   <span aria-hidden="true" className="text-slate-300">
                     ·
                   </span>
-                  <span className="font-semibold text-[#0369A1]">“{activeNarration.bubble}”</span>
+                  <span className="font-medium text-slate-600 truncate">{activeNarration.bubble}</span>
                 </div>
                 <span className="font-medium text-slate-500 font-mono-num shrink-0">
                   {formatTimeSec(timeSec)} / {formatTimeSec(station.durationSec)}
@@ -275,7 +266,7 @@ export function IntegratedStagePlayer({
 
               <p
                 data-testid={compact ? 'popup-live-caption' : 'live-caption'}
-                className="text-[13.5px] leading-relaxed text-slate-800"
+                className="text-sm sm:text-[15px] font-medium leading-snug text-slate-900"
               >
                 {captionParts.map((part, idx) =>
                   part.highlighted ? (
@@ -492,10 +483,10 @@ export function IntegratedStagePlayer({
           </div>
 
           {/* Synchronized Principle Body */}
-          <div className="p-3.5 flex-1 flex flex-col gap-2.5">
+          <div className="p-3.5 flex-1 flex flex-col gap-3">
             {principleTab === 'ipo' && (
               <>
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {IPO_STEPS.map((item) => {
                     const isCurrent = activeIpo === item.key;
                     const content = station.ipo[item.key];
@@ -504,7 +495,7 @@ export function IntegratedStagePlayer({
                         key={item.key}
                         data-ipo-card={item.key}
                         data-active={isCurrent ? 'true' : 'false'}
-                        className={`rounded-xl border px-3 py-2.5 transition-colors ${
+                        className={`rounded-xl border px-3.5 py-2.5 transition-colors ${
                           isCurrent
                             ? item.key === 'output'
                               ? 'bg-emerald-50/90 border-emerald-500'
@@ -522,7 +513,7 @@ export function IntegratedStagePlayer({
                                 : 'text-slate-700'
                             }`}
                           >
-                            {item.step} · {item.label} {item.en}
+                            {item.step} · {item.label}
                           </span>
                           {isCurrent && (
                             <span
@@ -530,69 +521,57 @@ export function IntegratedStagePlayer({
                                 item.key === 'output' ? 'text-emerald-700' : 'text-[#0284C7]'
                               }`}
                             >
-                              当前画面
+                              正在演示
                             </span>
                           )}
                         </div>
-                        <p className="text-xs sm:text-[13px] text-slate-700 leading-relaxed">
-                          {content}
-                        </p>
+                        <p className="text-[13.5px] text-slate-800 leading-snug">{content}</p>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* Key Concept & Station Core Takeaway */}
-                <div className="space-y-2 pt-2 border-t border-slate-200/80">
-                  <div className="rounded-xl bg-white border border-sky-200/80 px-3 py-2.5">
-                    <div className="text-[11px] font-semibold text-slate-500">核心概念</div>
-                    <div className="text-xs sm:text-[13px] font-bold text-[#0369A1] mt-0.5">
-                      {station.keyTerm.term}
-                    </div>
-                    <p className="text-xs text-slate-600 leading-relaxed mt-0.5">
-                      {station.keyTerm.explanation}
-                    </p>
-                  </div>
-
-                  <div className="rounded-xl bg-amber-50/80 border border-amber-200/80 px-3 py-2 text-xs text-amber-950 leading-relaxed">
-                    <span className="font-bold">本站要点：</span>
-                    {station.takeaway}
-                  </div>
+                {/* Single Crisp Takeaway Card */}
+                <div className="rounded-xl bg-amber-50/85 border border-amber-200/80 px-3.5 py-2.5 text-[13.5px] text-amber-950 leading-snug">
+                  <div className="text-[11px] font-bold text-amber-800 mb-0.5">一句话记住</div>
+                  <p className="font-medium">{station.takeaway}</p>
                 </div>
               </>
             )}
 
             {principleTab === 'concept' && (
               <div className="space-y-2.5">
+                <div className="rounded-xl bg-white border border-sky-200/80 px-3.5 py-2.5">
+                  <div className="text-xs font-bold text-[#0369A1]">核心词：{station.keyTerm.term}</div>
+                  <p className="text-[13px] text-slate-700 leading-snug mt-1">
+                    {station.keyTerm.explanation}
+                  </p>
+                </div>
+
                 <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
-                  <div className="text-xs font-bold text-slate-900">科学原理要点（教材易懂版）</div>
-                  <ul className="space-y-1.5 text-xs text-slate-700 leading-relaxed">
+                  <div className="text-xs font-bold text-slate-900">科学小辟谣</div>
+                  <div className="rounded-lg bg-rose-50/75 border border-rose-200/80 px-2.5 py-2 text-[13px] text-slate-700 leading-snug">
+                    <span className="font-bold text-rose-700">误区：</span>
+                    {station.mythBuster.myth}
+                  </div>
+                  <div className="rounded-lg bg-emerald-50/75 border border-emerald-200/80 px-2.5 py-2 text-[13px] text-slate-800 leading-snug">
+                    <span className="font-bold text-emerald-700">真相：</span>
+                    {station.mythBuster.truth}
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-1.5">
+                  <div className="text-xs font-bold text-slate-900">3条原理要点</div>
+                  <ul className="space-y-1.5 text-[13px] text-slate-700 leading-snug">
                     {station.sciencePoints.map((pt, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="font-mono-num text-[11px] font-bold text-[#0284C7] mt-0.5 shrink-0">
-                          0{idx + 1}.
+                        <span className="font-mono-num text-xs font-bold text-[#0284C7] mt-0.5 shrink-0">
+                          {idx + 1}.
                         </span>
                         <span>{pt}</span>
                       </li>
                     ))}
                   </ul>
-                </div>
-
-                <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
-                  <div className="text-xs font-bold text-slate-900">科学小辟谣</div>
-                  <div className="rounded-lg bg-rose-50/75 border border-rose-200/80 px-2.5 py-2 text-xs text-slate-700 leading-relaxed">
-                    <span className="font-bold text-rose-700">常见误区：</span>
-                    {station.mythBuster.myth}
-                  </div>
-                  <div className="rounded-lg bg-emerald-50/75 border border-emerald-200/80 px-2.5 py-2 text-xs text-slate-800 leading-relaxed">
-                    <span className="font-bold text-emerald-700">科学真相：</span>
-                    {station.mythBuster.truth}
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-700 leading-relaxed">
-                  <span className="font-bold text-slate-900">教材核心作用：</span>
-                  {station.coreRole}
                 </div>
               </div>
             )}
@@ -600,16 +579,14 @@ export function IntegratedStagePlayer({
             {principleTab === 'extensions' && (
               <div className="space-y-2.5">
                 <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-2">
-                  <div className="text-xs font-bold text-slate-900">
-                    教材拓展 · 身边的同类算法应用
-                  </div>
+                  <div className="text-xs font-bold text-slate-900">身边的同类应用</div>
                   <div className="space-y-1.5">
                     {station.textbookExtensions.map((item, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg bg-slate-50 border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-800 leading-snug flex items-start gap-2"
+                        className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-[13px] font-medium text-slate-800 leading-snug flex items-center gap-2"
                       >
-                        <span className="font-mono-num text-[11px] font-bold text-emerald-700 mt-0.5 shrink-0">
+                        <span className="font-mono-num text-xs font-bold text-emerald-700 shrink-0">
                           0{idx + 1}
                         </span>
                         <span>{item}</span>
@@ -618,10 +595,10 @@ export function IntegratedStagePlayer({
                   </div>
                 </div>
 
-                <div className="rounded-xl bg-white border border-slate-200 p-3 space-y-1.5">
-                  <div className="text-xs font-bold text-slate-900">本站动画脚本导读</div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{station.visualScript}</p>
-                  <div className="text-[11px] text-slate-500 pt-1.5 border-t border-slate-100">
+                <div className="rounded-xl bg-white border border-slate-200 px-3.5 py-2.5 space-y-1">
+                  <div className="text-xs font-bold text-slate-900">核心作用</div>
+                  <p className="text-[13px] text-slate-700 leading-snug">{station.coreRole}</p>
+                  <div className="text-[11px] text-slate-500 pt-1 border-t border-slate-100">
                     {station.textbookRef}
                   </div>
                 </div>

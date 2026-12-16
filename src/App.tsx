@@ -311,20 +311,12 @@ export default function App() {
            ==================================================================== */}
         <section aria-label="龙岗八站研学动画目录与独立弹窗入口" className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-600">
-              <span className="font-bold text-slate-900">五年级第4课《算法应用在身边》8站研学微课</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-600">
+              <span className="font-bold text-slate-900">五年级第4课《算法应用在身边》</span>
               <span aria-hidden="true" className="text-slate-300">
                 ·
               </span>
-              <span>01–03 活动1生活线</span>
-              <span aria-hidden="true" className="text-slate-300">
-                ·
-              </span>
-              <span>04–08 活动2领域线</span>
-              <span aria-hidden="true" className="hidden sm:inline text-slate-300">
-                ·
-              </span>
-              <span className="hidden sm:inline text-slate-500">小林＆龙小算双角色伴学（教材P25–28）</span>
+              <span className="text-slate-500">点击卡片看动画，点「弹窗」单独放大</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <div className="w-20 h-1.5 rounded-full bg-slate-200 overflow-hidden">

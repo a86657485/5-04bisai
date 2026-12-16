@@ -109,7 +109,7 @@ export function ClassroomPopupModal({
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-3.5 bg-white border-b border-slate-200 shrink-0">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs text-slate-500">
-              <span className="font-semibold text-[#0369A1]">独立动画微课弹窗</span>
+              <span className="font-semibold text-[#0369A1]">弹窗微课</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono-num">第{station.code}站</span>
               <span aria-hidden="true">·</span>
@@ -245,7 +245,7 @@ export function ClassroomPopupModal({
               }`}
             >
               <CheckCircle2 className="h-4 w-4" />
-              <span>{unlocked ? '完成本站并关闭' : `观看导学中 (${progressPct}%)`}</span>
+              <span>{unlocked ? '完成并关闭' : `学习中 (${progressPct}%)`}</span>
             </button>
           </div>
         </div>
