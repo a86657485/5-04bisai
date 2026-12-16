@@ -2,6 +2,7 @@ import { easeInOutCubic, easeOutBack, easeOutCubic, lerp, segmentProgress } from
 import {
   drawDetailedCharacter,
   drawFlowArrow,
+  drawPottedPlant,
   drawSceneHeader,
   drawSoftShadowCard,
   drawSpeechBubble,
@@ -67,6 +68,31 @@ export function renderStation1Search(ctx: CanvasRenderingContext2D, t: number): 
     ctx.stroke();
   }
 
+  // Sunlit arched library window on left wall + warm daylight beam
+  ctx.save();
+  fillRoundRect(ctx, 40, 82, 138, 128, 12, '#E0F2FE', '#CBD5E1', 2);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(109, 82);
+  ctx.lineTo(109, 210);
+  ctx.moveTo(40, 146);
+  ctx.lineTo(178, 146);
+  ctx.stroke();
+  // Diagonal soft sunbeam
+  const sunGrad = ctx.createLinearGradient(50, 90, 260, 420);
+  sunGrad.addColorStop(0, 'rgba(254, 249, 195, 0.28)');
+  sunGrad.addColorStop(1, 'rgba(254, 249, 195, 0)');
+  ctx.fillStyle = sunGrad;
+  ctx.beginPath();
+  ctx.moveTo(42, 208);
+  ctx.lineTo(176, 208);
+  ctx.lineTo(315, 456);
+  ctx.lineTo(115, 456);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
   // Library floor
   fillRoundRect(ctx, 0, 456, STAGE_W, 84, 0, '#E7DEC8');
   ctx.strokeStyle = '#D6C7A9';
@@ -75,6 +101,9 @@ export function renderStation1Search(ctx: CanvasRenderingContext2D, t: number): 
   ctx.moveTo(0, 456);
   ctx.lineTo(STAGE_W, 456);
   ctx.stroke();
+
+  // Potted library plant on floor left
+  drawPottedPlant(ctx, 36, 434, 0.9);
 
   // Phase calculation
   const p1 = segmentProgress(t, 0, 5.5);
@@ -118,14 +147,14 @@ export function renderStation1Search(ctx: CanvasRenderingContext2D, t: number): 
   // Search box inside screen
   fillRoundRect(ctx, 166, 290, 142, 28, 6, '#FFFFFF');
   const queryFull = '五年级 算法';
-  const typedLen = Math.floor(easeOutCubic(segmentProgress(t, 1.0, 4.2)) * queryFull.length);
+  const typedLen = Math.floor(easeOutCubic(segmentProgress(t, 0.7, 3.6)) * queryFull.length);
   const typedText = queryFull.slice(0, typedLen);
   ctx.fillStyle = '#0F172A';
   ctx.font = `600 13px ${FONT_FAMILY}`;
-  ctx.fillText(typedText + (t < 4.5 && Math.floor(t * 3) % 2 === 0 ? '|' : ''), 174, 308);
+  ctx.fillText(typedText + (t < 4.2 && Math.floor(t * 3) % 2 === 0 ? '|' : ''), 174, 308);
 
   // Search button
-  const btnPulse = t >= 4.2 && t <= 5.5 ? 1 : 0;
+  const btnPulse = t >= 3.8 && t <= 5.5 ? 1 : 0;
   fillRoundRect(ctx, 268, 293, 36, 22, 4, btnPulse ? '#0369A1' : '#0284C7');
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `700 10px ${FONT_FAMILY}`;
@@ -159,9 +188,27 @@ export function renderStation1Search(ctx: CanvasRenderingContext2D, t: number): 
   ctx.font = `500 10.5px ${FONT_FAMILY}`;
   ctx.fillText('无需人工一本本翻找', 237, 434);
 
-  // Speech bubble in phase 1
-  if (t < 5.2) {
-    const bubbleAlpha = 1 - segmentProgress(t, 4.4, 5.2);
+  // Friendly Librarian character greeting from above-right of kiosk
+  drawDetailedCharacter(ctx, {
+    x: 288,
+    y: 194,
+    scale: 0.74,
+    time: t,
+    facing: 'left',
+    mood: t >= 17 ? 'happy' : 'speaking',
+    variant: 'librarian',
+    waveArm: t >= 17,
+  });
+  fillRoundRect(ctx, 250, 236, 76, 18, 4, '#0F766E');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 9.5px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('图书管理员', 288, 245);
+
+  // Speech bubble in phase 1 or phase 4
+  if (t < 5.3) {
+    const bubbleAlpha = 1 - segmentProgress(t, 4.6, 5.3);
     ctx.save();
     ctx.globalAlpha = bubbleAlpha;
     drawSpeechBubble(
@@ -175,6 +222,24 @@ export function renderStation1Search(ctx: CanvasRenderingContext2D, t: number): 
       '#FFFFFF',
       '#0284C7',
       '#0F172A'
+    );
+    ctx.restore();
+  } else if (t >= 17.2) {
+    const bPop = easeOutBack(segmentProgress(t, 17.2, 18.2));
+    ctx.save();
+    ctx.translate(104, 218);
+    ctx.scale(bPop, bPop);
+    drawSpeechBubble(
+      ctx,
+      -76,
+      -26,
+      152,
+      52,
+      'A3书架亮绿灯了，\n一下就找到啦！',
+      'bottom',
+      '#ECFDF5',
+      '#059669',
+      '#065F46'
     );
     ctx.restore();
   }
@@ -200,7 +265,7 @@ export function renderStation1Search(ctx: CanvasRenderingContext2D, t: number): 
   const cellH = 92;
   const startX = shelfX + 16;
   const startY = shelfY + 52;
-  const scanX = lerp(startX - 18, startX + 6 * cellW + 18, easeInOutCubic(segmentProgress(t, 6.0, 10.8)));
+  const scanX = lerp(startX - 18, startX + 6 * cellW + 18, easeInOutCubic(segmentProgress(t, 5.6, 11.2)));
 
   for (let row = 0; row < 3; row++) {
     const plankY = startY + row * 108 + cellH;
@@ -284,25 +349,25 @@ export function renderStation1Search(ctx: CanvasRenderingContext2D, t: number): 
     ctx.restore();
   });
 
-  // Phase 2: Flying magnifying glass + sweeping blue scan wave
-  if (t >= 4.8 && t <= 11.8) {
-    const waveAlpha = t < 6.0 ? segmentProgress(t, 4.8, 6.0) : 1 - segmentProgress(t, 10.8, 11.8);
+  // Phase 2: Flying magnifying glass + sweeping blue scan wave (5.2s - 11.6s)
+  if (t >= 4.8 && t <= 11.7) {
+    const waveAlpha = t < 5.6 ? segmentProgress(t, 4.8, 5.6) : 1 - segmentProgress(t, 11.0, 11.7);
     ctx.save();
     ctx.globalAlpha = waveAlpha;
 
     // Vertical scanning light beam
-    if (t >= 6.0) {
+    if (t >= 5.6) {
       const scanGrad = ctx.createLinearGradient(scanX - 48, 0, scanX + 12, 0);
       scanGrad.addColorStop(0, 'rgba(14, 165, 233, 0)');
-      scanGrad.addColorStop(0.75, 'rgba(14, 165, 233, 0.25)');
-      scanGrad.addColorStop(1, 'rgba(2, 132, 199, 0.72)');
+      scanGrad.addColorStop(0.75, 'rgba(14, 165, 233, 0.28)');
+      scanGrad.addColorStop(1, 'rgba(2, 132, 199, 0.78)');
       ctx.fillStyle = scanGrad;
       ctx.fillRect(Math.max(shelfX + 8, scanX - 48), shelfY + 46, 56, shelfH - 56);
     }
 
     // Realistic magnifying glass gliding from terminal to shelf matrix
-    const mgX = t < 6.0 ? lerp(286, startX, easeOutCubic(segmentProgress(t, 4.8, 6.0))) : scanX;
-    const mgY = t < 6.0 ? lerp(304, 240, easeOutCubic(segmentProgress(t, 4.8, 6.0))) : 240 + Math.sin(t * 4.2) * 75;
+    const mgX = t < 5.6 ? lerp(286, startX, easeOutCubic(segmentProgress(t, 4.8, 5.6))) : scanX;
+    const mgY = t < 5.6 ? lerp(304, 240, easeOutCubic(segmentProgress(t, 4.8, 5.6))) : 240 + Math.sin(t * 4.2) * 75;
 
     ctx.save();
     ctx.translate(mgX, mgY);

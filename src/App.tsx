@@ -1,31 +1,26 @@
-import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  MonitorPlay,
-  Pause,
-  Play,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimationCanvas } from './components/AnimationCanvas';
+import { Check, Maximize2, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CharacterAvatar } from './components/CharacterAvatar';
 import { ClassroomPopupModal } from './components/ClassroomPopupModal';
-import { SciencePanel } from './components/SciencePanel';
+import { IntegratedStagePlayer } from './components/IntegratedStagePlayer';
 import { STATIONS } from './data/stations';
 import {
   computeCompletionStats,
   filterStationsByTrack,
-  formatTimeSec,
-  getActiveIpoStage,
-  getActiveNarration,
-  getActivePhase,
-  splitHighlightText,
+  getAdjacentStationId,
+  parsePopupQueryParams,
+  resolveStationById,
   type TrackFilter,
 } from './engine/timeline';
+import { stopSpeech } from './utils/speech';
 
 const STORAGE_KEY = 'longgang_algo_watched_v1';
+
+declare global {
+  interface Window {
+    openStationAnimation?: (stationId: number) => void;
+  }
+}
 
 function loadWatchedIds(): number[] {
   try {
@@ -39,18 +34,28 @@ function loadWatchedIds(): number[] {
 }
 
 export default function App() {
+  const initialQuery = useMemo(() => {
+    if (typeof window === 'undefined') return { stationId: null, openPopup: false };
+    return parsePopupQueryParams(
+      window.location.search,
+      STATIONS.map((s) => s.id)
+    );
+  }, []);
+
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
-  const [activeStationId, setActiveStationId] = useState<number>(1);
+  const [activeStationId, setActiveStationId] = useState<number>(initialQuery.stationId ?? 1);
   const [timeSec, setTimeSec] = useState<number>(0);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [isPlaying, setIsPlaying] = useState<boolean>(!initialQuery.openPopup);
   const [speed, setSpeed] = useState<number>(1);
   const [seekNonce, setSeekNonce] = useState<number>(0);
   const [autoAdvanceAll, setAutoAdvanceAll] = useState<boolean>(false);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
-  const [popupOpen, setPopupOpen] = useState<boolean>(false);
+  const [popupStationId, setPopupStationId] = useState<number | null>(
+    initialQuery.openPopup ? (initialQuery.stationId ?? 1) : null
+  );
   const [watchedIds, setWatchedIds] = useState<number[]>(() => loadWatchedIds());
 
-  const lastSpokenKeyRef = useRef<string>('');
+  const popupOpen = popupStationId !== null;
 
   const filteredStations = useMemo(
     () => filterStationsByTrack(STATIONS, trackFilter),
@@ -58,28 +63,13 @@ export default function App() {
   );
 
   const activeStation = useMemo(
-    () => STATIONS.find((s) => s.id === activeStationId) ?? STATIONS[0],
+    () => resolveStationById(STATIONS, activeStationId),
     [activeStationId]
   );
 
-  const activeNarration = useMemo(
-    () => getActiveNarration(activeStation, timeSec),
-    [activeStation, timeSec]
-  );
-
-  const activePhase = useMemo(
-    () => getActivePhase(activeStation, timeSec),
-    [activeStation, timeSec]
-  );
-
-  const activeIpo = useMemo(
-    () => getActiveIpoStage(activeStation, timeSec),
-    [activeStation, timeSec]
-  );
-
-  const captionParts = useMemo(
-    () => splitHighlightText(activeNarration.text, activeNarration.keywords),
-    [activeNarration]
+  const popupStation = useMemo(
+    () => resolveStationById(STATIONS, popupStationId ?? activeStationId),
+    [popupStationId, activeStationId]
   );
 
   const completion = useMemo(
@@ -87,7 +77,6 @@ export default function App() {
     [watchedIds]
   );
 
-  // Persist watched stations
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(watchedIds));
@@ -96,48 +85,36 @@ export default function App() {
     }
   }, [watchedIds]);
 
-  // Optional Chinese Web Speech API narration (only when user enables voiceover)
-  useEffect(() => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    if (!voiceEnabled || !isPlaying || popupOpen) {
-      window.speechSynthesis.cancel();
-      return;
-    }
-
-    const speakKey = `${activeStation.id}-${activeNarration.start}`;
-    if (lastSpokenKeyRef.current === speakKey) return;
-    lastSpokenKeyRef.current = speakKey;
-
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(activeNarration.text);
-      utter.lang = 'zh-CN';
-      utter.rate = Math.min(1.3, Math.max(0.8, speed * 1.05));
-      window.speechSynthesis.speak(utter);
-    } catch {
-      // Gracefully ignore speech synthesis failures in unsupported browsers
-    }
-  }, [voiceEnabled, isPlaying, popupOpen, activeStation.id, activeNarration, speed]);
-
-  useEffect(() => {
-    return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
   const markWatched = useCallback((stationId: number) => {
     setWatchedIds((prev) => (prev.includes(stationId) ? prev : [...prev, stationId]));
   }, []);
 
   const selectStation = useCallback((stationId: number, autoPlay = true) => {
+    stopSpeech();
     setActiveStationId(stationId);
     setTimeSec(0);
     setIsPlaying(autoPlay);
     setSeekNonce((n) => n + 1);
-    lastSpokenKeyRef.current = '';
   }, []);
+
+  const openStationPopup = useCallback((stationId: number) => {
+    stopSpeech();
+    setIsPlaying(false);
+    setAutoAdvanceAll(false);
+    setActiveStationId(stationId);
+    setPopupStationId(stationId);
+  }, []);
+
+  // Expose global hook so any of the 8 animations can be opened standalone externally
+  useEffect(() => {
+    window.openStationAnimation = (stationId: number) => {
+      const target = resolveStationById(STATIONS, Number(stationId));
+      openStationPopup(target.id);
+    };
+    return () => {
+      delete window.openStationAnimation;
+    };
+  }, [openStationPopup]);
 
   const handleTrackChange = (nextFilter: TrackFilter) => {
     setTrackFilter(nextFilter);
@@ -148,30 +125,26 @@ export default function App() {
   };
 
   const handleReplay = () => {
+    stopSpeech();
     setTimeSec(0);
     setIsPlaying(true);
     setSeekNonce((n) => n + 1);
-    lastSpokenKeyRef.current = '';
   };
 
   const handleSeek = (nextTime: number) => {
     setTimeSec(nextTime);
     setSeekNonce((n) => n + 1);
-    lastSpokenKeyRef.current = '';
   };
 
   const handleJumpPhase = (startSec: number) => {
     setTimeSec(startSec + 0.05);
     setIsPlaying(true);
     setSeekNonce((n) => n + 1);
-    lastSpokenKeyRef.current = '';
   };
 
   const handlePrevNext = (delta: -1 | 1) => {
-    const idx = filteredStations.findIndex((s) => s.id === activeStation.id);
-    if (idx === -1) return;
-    const nextIdx = (idx + delta + filteredStations.length) % filteredStations.length;
-    selectStation(filteredStations[nextIdx].id, true);
+    const nextId = getAdjacentStationId(filteredStations, activeStation.id, delta);
+    selectStation(nextId, true);
   };
 
   const handleAnimationComplete = useCallback(() => {
@@ -203,26 +176,33 @@ export default function App() {
     }
   };
 
-  const progressPct = Math.min(100, (timeSec / activeStation.durationSec) * 100);
+  const handleToggleVoice = () => {
+    setVoiceEnabled((prev) => {
+      if (prev) stopSpeech();
+      return !prev;
+    });
+  };
 
   return (
     <div
       className="min-h-screen flex flex-col bg-[#F6F8FB] text-[#0F172A]"
       data-active-station={activeStation.id}
       data-playing={isPlaying ? 'true' : 'false'}
+      data-popup-open={popupOpen ? 'true' : 'false'}
     >
-      {/* Top Bar: Strict 3-Zone Contract (Brand | 4 single-line nav links | 1 primary CTA) */}
+      {/* Top Bar: Strict 3-Zone Contract (Brand | 4 single-line nav links | voice toggle + primary CTA) */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-6">
           <a
             href="#stage"
             onClick={(e) => {
               e.preventDefault();
               handleTrackChange('all');
             }}
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2.5 text-slate-900 whitespace-nowrap shrink-0"
           >
-            算法应用在龙岗
+            <CharacterAvatar speaker="suan" size="sm" className="ring-1 ring-sky-300" />
+            <span className="text-base sm:text-lg font-bold tracking-tight">算法应用在龙岗</span>
           </a>
 
           <nav aria-label="研学路线导航" className="hidden md:flex items-center gap-7 text-sm font-medium">
@@ -246,7 +226,7 @@ export default function App() {
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              上午生活线
+              活动1 · 生活线
             </button>
             <button
               type="button"
@@ -257,367 +237,227 @@ export default function App() {
                   : 'border-transparent text-slate-600 hover:text-slate-900'
               }`}
             >
-              下午领域线
+              活动2 · 领域线
             </button>
             <button
               type="button"
-              onClick={() => {
-                setIsPlaying(false);
-                setPopupOpen(true);
-              }}
+              onClick={() => openStationPopup(activeStation.id)}
               className="py-1 border-b-2 border-transparent text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
             >
-              课堂弹窗模式
+              弹窗播放本站
             </button>
           </nav>
 
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleVoice}
+              aria-pressed={voiceEnabled}
+              aria-label={voiceEnabled ? '关闭中文语音旁白' : '开启中文语音旁白'}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors whitespace-nowrap shrink-0 ${
+                voiceEnabled
+                  ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0369A1]'
+                  : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              {voiceEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span>{voiceEnabled ? '旁白已开' : '旁白已关'}</span>
+            </button>
+
             <button
               type="button"
               onClick={handleToggleAutoAdvance}
-              className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                 autoAdvanceAll
                   ? 'bg-slate-900 text-white hover:bg-slate-800'
                   : 'bg-[#0284C7] text-white hover:bg-[#0369A1]'
               }`}
             >
-              {autoAdvanceAll ? '停止全线连播' : '连播全部8站'}
+              {autoAdvanceAll ? '停止连播' : '连播全部8站'}
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Two-Zone Educational Sandbox */}
+      {/* Main Above-the-Fold Educational Studio */}
       <main
         id="stage"
-        className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-5"
+        className="flex-1 max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-3.5 space-y-3.5"
       >
-        {/* Mobile Track Switcher (only shown on small viewports where top nav hides) */}
-        <div className="flex md:hidden items-center gap-1 p-1 mb-4 bg-slate-200/75 rounded-lg overflow-x-auto">
+        {/* Mobile Track Switcher */}
+        <div className="flex md:hidden items-center gap-1 p-1 bg-slate-200/75 rounded-lg overflow-x-auto">
           {(
             [
               ['all', '全部8站'],
-              ['morning', '上午生活线'],
-              ['afternoon', '下午领域线'],
+              ['morning', '活动1·生活线'],
+              ['afternoon', '活动2·领域线'],
             ] as const
           ).map(([val, label]) => (
             <button
               key={val}
               type="button"
               onClick={() => handleTrackChange(val)}
-              className={`flex-1 px-3 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+              className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 trackFilter === val ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'
               }`}
             >
               {label}
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => {
-              setIsPlaying(false);
-              setPopupOpen(true);
-            }}
-            className="px-3 py-2 text-xs font-semibold rounded-md text-[#0369A1] whitespace-nowrap shrink-0"
-          >
-            课堂弹窗
-          </button>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT / MAIN INTERACTIVE ANIMATION STAGE (8 cols on desktop ~66%) */}
-          <div className="lg:col-span-8 space-y-4">
-            {/* Station Heading & Unboxed Metadata */}
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2.5">
-              <div>
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium text-slate-500">
-                  <span className="font-mono-num text-slate-700 font-semibold">第{activeStation.code}站</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-num">{activeStation.time}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{activeStation.landmark}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{activeStation.domain}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="font-mono-num">{activeStation.durationSec}秒</span>
-                </div>
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 mt-0.5 text-balance">
-                  {activeStation.title}
-                </h1>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  setPopupOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 self-start sm:self-auto px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
-              >
-                <MonitorPlay className="h-4 w-4 text-[#0284C7]" />
-                <span>站前弹窗预览</span>
-              </button>
+        {/* ====================================================================
+            TOP 8-STATION SELECTOR GRID (All 8 visible at once + Per-station Popup!)
+           ==================================================================== */}
+        <section aria-label="龙岗八站研学动画目录与独立弹窗入口" className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-slate-600">
+              <span className="font-bold text-slate-900">五年级第4课《算法应用在身边》8站研学微课</span>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span>01–03 活动1生活线</span>
+              <span aria-hidden="true" className="text-slate-300">
+                ·
+              </span>
+              <span>04–08 活动2领域线</span>
+              <span aria-hidden="true" className="hidden sm:inline text-slate-300">
+                ·
+              </span>
+              <span className="hidden sm:inline text-slate-500">小林＆龙小算双角色伴学（教材P25–28）</span>
             </div>
-
-            {/* Single-Elevation Stage Container */}
-            <div className="rounded-2xl bg-white border border-slate-200 p-3.5 sm:p-4 space-y-3">
-              {/* 16:9 High-DPI Code-Driven 2D Animation */}
-              <AnimationCanvas
-                stationId={activeStation.id}
-                durationSec={activeStation.durationSec}
-                isPlaying={isPlaying && !popupOpen}
-                speed={speed}
-                externalTime={timeSec}
-                seekNonce={seekNonce}
-                onTimeSync={setTimeSec}
-                onComplete={handleAnimationComplete}
-              />
-
-              {/* Live Highlighted Narration Bar */}
-              <div className="rounded-xl bg-[#F8FAFC] border border-slate-200 px-3.5 py-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 mb-1">
-                  <span className="font-semibold text-slate-700">{activePhase.label}</span>
-                  <button
-                    type="button"
-                    onClick={() => setVoiceEnabled((v) => !v)}
-                    className="inline-flex items-center gap-1.5 font-medium text-slate-700 hover:text-[#0284C7] transition-colors whitespace-nowrap shrink-0"
-                  >
-                    {voiceEnabled ? (
-                      <Volume2 className="h-4 w-4 text-[#0284C7]" />
-                    ) : (
-                      <VolumeX className="h-4 w-4 text-slate-400" />
-                    )}
-                    <span>{voiceEnabled ? '中文语音朗读：开启' : '开启中文语音朗读'}</span>
-                  </button>
-                </div>
-                <p
-                  data-testid="live-caption"
-                  className="text-[14.5px] leading-relaxed text-slate-800"
-                >
-                  {captionParts.map((part, idx) =>
-                    part.highlighted ? (
-                      <strong
-                        key={idx}
-                        className="font-bold text-[#0369A1] bg-[#E0F2FE] px-1 py-0.5 rounded"
-                      >
-                        {part.text}
-                      </strong>
-                    ) : (
-                      <span key={idx}>{part.text}</span>
-                    )
-                  )}
-                </p>
-              </div>
-
-              {/* Timeline Scrubber */}
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-slate-500 font-mono-num">
-                  <span>{formatTimeSec(timeSec)}</span>
-                  <span>
-                    进度 {Math.round(progressPct)}% · 总时长 {formatTimeSec(activeStation.durationSec)}
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  aria-label="动画时间轴"
-                  min={0}
-                  max={activeStation.durationSec}
-                  step={0.1}
-                  value={timeSec}
-                  onChange={(e) => handleSeek(Number(e.target.value))}
-                  className="timeline-slider w-full"
-                  style={{
-                    background: `linear-gradient(to right, #0284C7 ${progressPct}%, #E2E8F0 ${progressPct}%)`,
-                  }}
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="w-20 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full bg-[#0284C7] transition-all duration-300"
+                  style={{ width: `${completion.percent}%` }}
                 />
-
-                {/* 4 Clickable Phase Step Jump Buttons */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
-                  {activeStation.phases.map((phase) => {
-                    const isCurrent = activePhase.id === phase.id;
-                    return (
-                      <button
-                        key={phase.id}
-                        type="button"
-                        onClick={() => handleJumpPhase(phase.start)}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold text-left border transition-colors truncate ${
-                          isCurrent
-                            ? 'bg-[#F0F9FF] border-[#0284C7] text-[#0369A1]'
-                            : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
-                        }`}
-                      >
-                        {phase.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
               </div>
-
-              {/* Transport Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!isPlaying && timeSec >= activeStation.durationSec - 0.1) {
-                        handleReplay();
-                      } else {
-                        setIsPlaying((p) => !p);
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] transition-colors whitespace-nowrap shrink-0"
-                  >
-                    {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                    <span>{isPlaying ? '暂停' : '播放'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleReplay}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    <span>重播</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handlePrevNext(-1)}
-                    aria-label="上一站动画"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handlePrevNext(1)}
-                    aria-label="下一站动画"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors shrink-0"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-
-                {/* Speed Segmented Control */}
-                <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg" role="group" aria-label="播放倍速">
-                  {[0.75, 1, 1.25].map((spd) => (
-                    <button
-                      key={spd}
-                      type="button"
-                      onClick={() => setSpeed(spd)}
-                      className={`px-2.5 py-1 text-xs font-semibold font-mono-num rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                        speed === spd
-                          ? 'bg-white text-slate-900 shadow-sm'
-                          : 'text-slate-600 hover:text-slate-900'
-                      }`}
-                    >
-                      {spd}x
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Visual Script Overview (clean unboxed section below stage) */}
-            <div className="rounded-xl bg-white border border-slate-200 px-5 py-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <h2 className="text-sm font-bold text-slate-900">本站动画脚本说明</h2>
-                <span className="text-xs text-slate-500">{activeStation.trackLabel}</span>
-              </div>
-              <p className="text-sm text-slate-600 leading-relaxed">{activeStation.visualScript}</p>
+              <span className="font-mono-num font-semibold text-slate-700">
+                已学 {completion.watchedCount}/{completion.totalCount} 站
+              </span>
             </div>
           </div>
 
-          {/* RIGHT CONTROL & SCIENTIFIC KNOWLEDGE DECK (4 cols on desktop ~34%) */}
-          <aside className="lg:col-span-4 space-y-5">
-            {/* 8-Station Selector List */}
-            <section
-              aria-label="龙岗八站研学动画列表"
-              className="rounded-xl bg-white border border-slate-200 p-4"
-            >
-              <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">龙岗一日研学 · 8站导学目录</h2>
-                  <p className="text-xs text-slate-500 mt-0.5 font-mono-num">
-                    已完成 {completion.watchedCount}/{completion.totalCount} 站 · {completion.percent}%
-                  </p>
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                {filteredStations.map((st) => {
-                  const isSelected = st.id === activeStation.id;
-                  const isWatched = watchedIds.includes(st.id);
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => selectStation(st.id, true)}
-                      aria-current={isSelected ? 'true' : undefined}
-                      className={`w-full text-left px-3 py-2.5 rounded-lg border transition-colors flex items-start justify-between gap-3 ${
-                        isSelected
-                          ? 'bg-[#F0F9FF] border-[#0284C7]'
-                          : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {filteredStations.map((st) => {
+              const isSelected = st.id === activeStation.id;
+              const isWatched = watchedIds.includes(st.id);
+              return (
+                <div
+                  key={st.id}
+                  data-station-item={st.id}
+                  className={`rounded-xl border transition-colors flex items-center gap-1.5 px-2.5 py-2 ${
+                    isSelected
+                      ? 'bg-[#F0F9FF] border-[#0284C7] shadow-2xs'
+                      : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => selectStation(st.id, true)}
+                    aria-current={isSelected ? 'true' : undefined}
+                    className="flex-1 min-w-0 text-left rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0284C7]"
+                  >
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                      <span
+                        className={`font-mono-num font-bold ${
+                          isSelected ? 'text-[#0284C7]' : 'text-slate-700'
+                        }`}
+                      >
+                        {st.code}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate font-medium text-slate-600">{st.domain}</span>
+                      {isWatched && (
+                        <span
+                          aria-label="已学习完成"
+                          className="inline-flex items-center gap-0.5 font-semibold text-emerald-700 ml-auto shrink-0"
+                        >
+                          <Check className="h-3 w-3" />
+                        </span>
+                      )}
+                    </div>
+                    <div
+                      className={`text-[13px] font-semibold truncate mt-0.5 ${
+                        isSelected ? 'text-[#0369A1]' : 'text-slate-900'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                          <span
-                            className={`font-mono-num font-bold ${
-                              isSelected ? 'text-[#0284C7]' : 'text-slate-700'
-                            }`}
-                          >
-                            {st.code}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono-num">{st.time}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="truncate">{st.domain}</span>
-                        </div>
-                        <div
-                          className={`text-sm font-semibold truncate mt-0.5 ${
-                            isSelected ? 'text-[#0369A1]' : 'text-slate-900'
-                          }`}
-                        >
-                          {st.title}
-                        </div>
-                        <div className="text-xs text-slate-500 truncate mt-0.5">{st.landmark}</div>
-                      </div>
+                      {st.title}
+                    </div>
+                  </button>
 
-                      <div className="flex flex-col items-end gap-1 shrink-0 pt-0.5">
-                        <span className="text-xs font-mono-num text-slate-400">{st.durationSec}s</span>
-                        {isWatched && (
-                          <span
-                            aria-label="已观看完成"
-                            className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700"
-                          >
-                            <Check className="h-3.5 w-3.5" />
-                            <span>已学</span>
-                          </span>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+                  {/* Dedicated Individual Popup Button for EACH of the 8 stations */}
+                  <button
+                    type="button"
+                    onClick={() => openStationPopup(st.id)}
+                    aria-label={`弹窗打开第${st.code}站：${st.title}`}
+                    title={`独立弹窗播放第${st.code}站`}
+                    className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                      isSelected
+                        ? 'bg-white border-[#0284C7] text-[#0369A1] hover:bg-sky-50'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-white hover:border-[#0284C7] hover:text-[#0369A1]'
+                    }`}
+                  >
+                    <Maximize2 className="h-3 w-3" />
+                    <span>弹窗</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
 
-            {/* Comprehensive Textbook Scientific Principles Panel */}
-            <SciencePanel station={activeStation} activeIpo={activeIpo} />
-          </aside>
-        </div>
+        {/* ====================================================================
+            UNIFIED ANIMATION + FUSED SIDE-DOCKED PRINCIPLE ANALYSIS STAGE
+           ==================================================================== */}
+        <IntegratedStagePlayer
+          station={activeStation}
+          timeSec={timeSec}
+          isPlaying={isPlaying && !popupOpen}
+          speed={speed}
+          seekNonce={seekNonce}
+          voiceEnabled={voiceEnabled && !popupOpen}
+          onTimeSync={setTimeSec}
+          onComplete={handleAnimationComplete}
+          onTogglePlay={() => {
+            if (!isPlaying && timeSec >= activeStation.durationSec - 0.1) {
+              handleReplay();
+            } else {
+              setIsPlaying((p) => !p);
+            }
+          }}
+          onReplay={handleReplay}
+          onSeek={handleSeek}
+          onJumpPhase={handleJumpPhase}
+          onSpeedChange={setSpeed}
+          onPrevStation={() => handlePrevNext(-1)}
+          onNextStation={() => handlePrevNext(1)}
+          onOpenPopup={() => openStationPopup(activeStation.id)}
+          canvasTestId="animation-canvas"
+        />
       </main>
 
-      {/* Classroom Pre-Station Guided Popup Preview */}
+      {/* Standalone Popup Modal supporting ALL 8 station animations individually */}
       <ClassroomPopupModal
-        station={activeStation}
+        stations={STATIONS}
+        station={popupStation}
         isOpen={popupOpen}
         voiceEnabled={voiceEnabled}
-        onToggleVoice={() => setVoiceEnabled((v) => !v)}
-        onClose={() => setPopupOpen(false)}
+        watchedIds={watchedIds}
+        onToggleVoice={handleToggleVoice}
+        onSelectStation={(nextId) => {
+          setActiveStationId(nextId);
+          setPopupStationId(nextId);
+        }}
+        onClose={() => {
+          stopSpeech();
+          setPopupStationId(null);
+        }}
         onFinishExperience={(id) => {
           markWatched(id);
-          setPopupOpen(false);
+          stopSpeech();
+          setPopupStationId(null);
         }}
       />
     </div>

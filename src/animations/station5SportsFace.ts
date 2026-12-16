@@ -1,8 +1,11 @@
 import { easeInOutCubic, easeOutBack, easeOutCubic, lerp, segmentProgress } from '../engine/timeline';
 import {
+  drawDetailedCharacter,
   drawFlowArrow,
+  drawFlyingBird,
   drawLushTree,
   drawSceneHeader,
+  drawSoftCloud,
   drawSoftShadowCard,
   fillRoundRect,
   FONT_FAMILY,
@@ -105,6 +108,11 @@ export function renderStation5SportsFace(ctx: CanvasRenderingContext2D, t: numbe
   ctx.closePath();
   ctx.fill();
 
+  // Soft wetland clouds & graceful flying white egrets
+  drawSoftCloud(ctx, 290 + ((t * 4) % 520), 210, 0.72, 0.75);
+  drawFlyingBird(ctx, (310 + t * 24) % STAGE_W, 224 + Math.sin(t * 2) * 6, t, 0.9);
+  drawFlyingBird(ctx, (356 + t * 21) % STAGE_W, 238 + Math.cos(t * 2.2) * 5, t + 0.5, 0.72);
+
   // Shimmering Wetland Lake
   const lake = ctx.createLinearGradient(0, 250, 0, 350);
   lake.addColorStop(0, '#7DD3FC');
@@ -185,20 +193,34 @@ export function renderStation5SportsFace(ctx: CanvasRenderingContext2D, t: numbe
     ctx.fillText(clockText, px, 439);
   };
 
-  drawPillar(150, '起点打卡柱', '08:15:00', t >= 1.2);
-  drawPillar(810, '终点打卡柱', t >= 20.5 ? '08:33:20' : '--:--:--', t >= 20.5);
+  const arrivedAtFinish = t >= 21.2;
 
-  // Runner moving along track
+  drawPillar(150, '起点打卡柱', '08:15:00', t >= 1.2);
+  drawPillar(810, '终点打卡柱', arrivedAtFinish ? '08:33:20' : '--:--:--', arrivedAtFinish);
+
+  // Cheering classmate waving beside the finish pillar
+  drawDetailedCharacter(ctx, {
+    x: 882,
+    y: 374,
+    scale: 0.72,
+    time: t,
+    facing: 'left',
+    mood: arrivedAtFinish ? 'amazed' : 'happy',
+    variant: 'girl',
+    waveArm: arrivedAtFinish,
+  });
+
+  // Runner moving along track (strictly reaches finish pillar right at 21.2s when clock updates!)
   let runnerX = 90;
   let isRunning = false;
-  if (t < 3.0) {
-    runnerX = lerp(65, 186, easeOutCubic(segmentProgress(t, 0, 3.0)));
+  if (t < 2.6) {
+    runnerX = lerp(65, 186, easeOutCubic(segmentProgress(t, 0, 2.6)));
     isRunning = true;
-  } else if (t < 18.8) {
+  } else if (t < 19.0) {
     runnerX = 186;
     isRunning = false;
-  } else if (t < 21.6) {
-    runnerX = lerp(186, 770, easeInOutCubic(segmentProgress(t, 18.8, 21.6)));
+  } else if (t < 21.2) {
+    runnerX = lerp(186, 770, easeInOutCubic(segmentProgress(t, 19.0, 21.2)));
     isRunning = true;
   } else {
     runnerX = 770;
@@ -453,9 +475,9 @@ export function renderStation5SportsFace(ctx: CanvasRenderingContext2D, t: numbe
   }
   ctx.restore();
 
-  // Phase 4: Time-Difference Sports Calculation Card floating cleanly over center track
-  if (p4 > 0.15) {
-    const pop = easeOutBack(segmentProgress(t, 20.6, 22.0));
+  // Phase 4: Time-Difference Sports Calculation Card pops in right after finish pillar clocks 08:33:20
+  if (t >= 21.3) {
+    const pop = easeOutBack(segmentProgress(t, 21.3, 22.4));
     ctx.save();
     ctx.translate(STAGE_W / 2, 336);
     ctx.scale(pop, pop);

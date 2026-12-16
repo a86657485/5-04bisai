@@ -1,8 +1,10 @@
 import { easeInOutCubic, easeOutBack, easeOutCubic, lerp, segmentProgress } from '../engine/timeline';
 import {
+  drawDetailedCharacter,
   drawLushTree,
   drawQuadcopterDrone,
   drawSceneHeader,
+  drawSoftCloud,
   drawSoftShadowCard,
   fillRoundRect,
   FONT_FAMILY,
@@ -49,12 +51,14 @@ export function renderStation6ImageRec(ctx: CanvasRenderingContext2D, t: number)
   ctx.roundRect(stX + 2, stY + 2, stW - 4, stH - 4, 12);
   ctx.clip();
 
-  // Street sky
+  // Street sky + soft daylight clouds
   const streetSky = ctx.createLinearGradient(stX, stY, stX, stY + 220);
   streetSky.addColorStop(0, '#BAE6FD');
   streetSky.addColorStop(1, '#F0F9FF');
   ctx.fillStyle = streetSky;
   ctx.fillRect(stX, stY, stW, 240);
+  drawSoftCloud(ctx, stX + 58 + ((t * 4) % 380), stY + 34, 0.7, 0.8);
+  drawSoftCloud(ctx, stX + 340 + ((t * 3) % 180), stY + 52, 0.58, 0.72);
 
   // Shopfront buildings along Henggang street
   fillRoundRect(ctx, stX + 16, stY + 128, 152, 145, 4, '#F8FAFC', '#94A3B8', 1.4);
@@ -131,6 +135,28 @@ export function renderStation6ImageRec(ctx: CanvasRenderingContext2D, t: number)
   // Plastic bottle & cardboard box beside bags
   fillRoundRect(ctx, stX + 402, stY + 284, 24, 16, 2, '#D97706', '#92400E', 1.2);
 
+  // Sanitation worker arriving from the right after AI dispatches alert in Phase 3!
+  if (t >= 12.6) {
+    const walkProg = easeOutCubic(segmentProgress(t, 12.6, 15.8));
+    const workerX = lerp(stX + 522, stX + 474, walkProg);
+    drawDetailedCharacter(ctx, {
+      x: workerX,
+      y: stY + 272,
+      scale: 0.72,
+      time: t,
+      facing: 'left',
+      mood: 'happy',
+      variant: 'sanitation',
+      waveArm: walkProg > 0.85,
+    });
+    fillRoundRect(ctx, workerX - 30, stY + 318, 60, 17, 4, '#EA580C');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 9px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('环卫队员', workerX, stY + 326.5);
+  }
+
   // Patrol drone hovering across street casting translucent scan beam
   const droneX = lerp(stX + 110, stX + 372, easeInOutCubic(segmentProgress(t, 0.4, 5.2)));
   const droneY = stY + 54;
@@ -163,48 +189,59 @@ export function renderStation6ImageRec(ctx: CanvasRenderingContext2D, t: number)
     ctx.strokeStyle = '#EF4444';
     ctx.lineWidth = 3;
     ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
-    // Label tag on top of bounding box
-    fillRoundRect(ctx, -bw / 2, -bh / 2 - 24, 134, 22, 4, '#DC2626');
+    // Label tag on top-left of bounding box so it stays well clear of sanitation worker
+    fillRoundRect(ctx, -bw / 2 - 26, -bh / 2 - 25, 122, 22, 4, '#DC2626');
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = `700 10.5px ${FONT_FAMILY}`;
-    ctx.textAlign = 'left';
+    ctx.font = `700 10px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('命中: 垃圾堆积 97%', -bw / 2 + 6, -bh / 2 - 13);
+    ctx.fillText('命中: 垃圾堆积 97%', -bw / 2 + 35, -bh / 2 - 14);
     ctx.restore();
   }
 
-  // Pixel Matrix Magnification Overlay on street in Phase 2
+  // Pixel Matrix Magnification Overlay on street in Phase 2 (scientifically accurate RGB channel values)
   if (t >= 5.5 && t < 17) {
     const matAlpha = easeOutCubic(segmentProgress(t, 5.5, 6.8));
     ctx.save();
     ctx.globalAlpha = matAlpha;
-    const mx = stX + 26;
-    const my = stY + 22;
-    fillRoundRect(ctx, mx, my, 170, 128, 10, 'rgba(15, 23, 42, 0.92)', '#38BDF8', 1.5);
+    const mx = stX + 18;
+    const my = stY + 18;
+    fillRoundRect(ctx, mx, my, 206, 136, 10, 'rgba(15, 23, 42, 0.94)', '#38BDF8', 1.5);
     ctx.fillStyle = '#38BDF8';
     ctx.font = `700 10.5px ${FONT_FAMILY}`;
     ctx.textAlign = 'left';
-    ctx.fillText('像素数字矩阵 (RGB)', mx + 10, my + 16);
+    ctx.fillText('像素数字矩阵（红绿蓝RGB值）', mx + 10, my + 16);
 
-    const gridCols = 6;
-    const gridRows = 4;
-    const palette = ['#1E293B', '#334155', '#0F172A', '#D97706', '#475569', '#1E293B'];
+    const gridCols = 4;
+    const gridRows = 3;
+    const rgbCells: Array<{ col: string; label: string }> = [
+      { col: '#1E293B', label: '30,41,59' },
+      { col: '#334155', label: '51,65,85' },
+      { col: '#0F172A', label: '15,23,42' },
+      { col: '#D97706', label: '217,119,6' },
+      { col: '#475569', label: '71,85,105' },
+      { col: '#92400E', label: '146,64,14' },
+    ];
     for (let r = 0; r < gridRows; r++) {
       for (let c = 0; c < gridCols; c++) {
-        const px = mx + 12 + c * 24;
-        const py = my + 28 + r * 22;
-        const col = palette[(r * 3 + c) % palette.length];
-        ctx.fillStyle = col;
-        ctx.fillRect(px, py, 22, 20);
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+        const px = mx + 11 + c * 46;
+        const py = my + 29 + r * 28;
+        const item = rgbCells[(r * 2 + c) % rgbCells.length];
+        ctx.fillStyle = item.col;
+        ctx.fillRect(px, py, 44, 24);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
         ctx.lineWidth = 0.8;
-        ctx.strokeRect(px, py, 22, 20);
-        ctx.fillStyle = '#CBD5E1';
-        ctx.font = `500 7.5px ${MONO_FAMILY}`;
+        ctx.strokeRect(px, py, 44, 24);
+        ctx.fillStyle = '#F1F5F9';
+        ctx.font = `600 6.5px ${MONO_FAMILY}`;
         ctx.textAlign = 'center';
-        ctx.fillText(`${(r * 37 + c * 29 + 18) % 255}`, px + 11, py + 11);
+        ctx.fillText(item.label, px + 22, py + 13);
       }
     }
+    ctx.fillStyle = '#94A3B8';
+    ctx.font = `500 8.5px ${FONT_FAMILY}`;
+    ctx.textAlign = 'left';
+    ctx.fillText('每格记录红(R)·绿(G)·蓝(B)三通道数值', mx + 11, my + 123);
     ctx.restore();
   }
   ctx.restore();

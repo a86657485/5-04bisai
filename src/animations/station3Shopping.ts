@@ -4,6 +4,7 @@ import {
   drawFlowArrow,
   drawQuadcopterDrone,
   drawSceneHeader,
+  drawSoftCloud,
   drawSoftShadowCard,
   fillRoundRect,
   FONT_FAMILY,
@@ -155,13 +156,17 @@ export function renderStation3Shopping(ctx: CanvasRenderingContext2D, t: number)
     ctx.restore();
   });
 
-  // Order confirmation bar at bottom of phone
-  const ordered = t >= 16.5;
+  // Order confirmation bar at bottom of phone (strictly aligned with Phase 4 at 17.5s)
+  const ordered = t >= 17.4;
   fillRoundRect(ctx, phoneX + 22, phoneY + 334, phoneW - 44, 30, 8, ordered ? '#059669' : '#D97706');
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `700 12px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
-  ctx.fillText(ordered ? '✓ 已下单 · 无人机极速配送中' : '四类算法协同选餐中...', phoneX + phoneW / 2, phoneY + 349);
+  ctx.fillText(
+    ordered ? '✓ 已下单 · 无人机极速配送中' : t >= 11.5 ? '✓ 已算好满减价 · 准备下单' : '四类算法协同选餐中...',
+    phoneX + phoneW / 2,
+    phoneY + 349
+  );
 
   // Center-Top: The 4 Algorithm Helper Cards (2x2 clean grid)
   const helpers = [
@@ -279,6 +284,10 @@ export function renderStation3Shopping(ctx: CanvasRenderingContext2D, t: number)
   ctx.fillStyle = skyGrad;
   ctx.fillRect(skyX, skyY, skyW, skyH);
 
+  // Soft drifting daylight clouds
+  drawSoftCloud(ctx, skyX + 120 + ((t * 5) % 440), skyY + 28, 0.72, 0.85);
+  drawSoftCloud(ctx, skyX + 380 + ((t * 3.5) % 260), skyY + 42, 0.56, 0.75);
+
   // Longgang skyline silhouette in background
   ctx.fillStyle = '#CBD5E1';
   const buildings = [
@@ -313,6 +322,18 @@ export function renderStation3Shopping(ctx: CanvasRenderingContext2D, t: number)
   ctx.fillStyle = '#059669';
   ctx.font = `700 10px ${MONO_FAMILY}`;
   ctx.fillText('H 起飞坪', skyX + 77, skyY + 136);
+
+  // Friendly Restaurant Chef preparing order beside Vanke Plaza launchpad
+  drawDetailedCharacter(ctx, {
+    x: skyX + 162,
+    y: skyY + 114,
+    scale: 0.68,
+    time: t,
+    facing: 'right',
+    mood: p4 > 0 ? 'happy' : 'speaking',
+    variant: 'chef',
+    waveArm: p4 > 0.1 && p4 < 0.7,
+  });
 
   // Right destination: Student waiting at pickup locker
   drawDetailedCharacter(ctx, {

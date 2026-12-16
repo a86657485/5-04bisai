@@ -243,12 +243,21 @@ export interface CharacterOptions {
   mood?: 'happy' | 'curious' | 'amazed' | 'speaking';
   shirtColor?: string;
   hairColor?: string;
-  variant?: 'boy' | 'girl' | 'staff' | 'foreigner' | 'doctor';
+  variant?:
+    | 'boy'
+    | 'girl'
+    | 'staff'
+    | 'foreigner'
+    | 'doctor'
+    | 'librarian'
+    | 'chef'
+    | 'sanitation'
+    | 'artist';
   waveArm?: boolean;
 }
 
 /**
- * Draws an expressive, detailed Grade-5 textbook character (student, staff, visitor, or doctor).
+ * Draws an expressive, detailed Grade-5 textbook character (student, librarian, chef, sanitation worker, artist, staff, visitor, or doctor).
  */
 export function drawDetailedCharacter(ctx: CanvasRenderingContext2D, opts: CharacterOptions): void {
   const {
@@ -284,35 +293,48 @@ export function drawDetailedCharacter(ctx: CanvasRenderingContext2D, opts: Chara
     opts.hairColor ||
     (variant === 'foreigner'
       ? '#C68B3C'
-      : variant === 'doctor'
+      : variant === 'doctor' || variant === 'librarian'
         ? '#334155'
-        : variant === 'girl'
+        : variant === 'girl' || variant === 'artist'
           ? '#27201C'
           : '#1E293B');
   const outfit =
     opts.shirtColor ||
-    (variant === 'doctor'
+    (variant === 'doctor' || variant === 'chef'
       ? '#FFFFFF'
       : variant === 'staff'
         ? '#1D4ED8'
-        : variant === 'foreigner'
+        : variant === 'librarian'
           ? '#0F766E'
-          : variant === 'girl'
-            ? '#E11D48'
-            : '#0284C7');
+          : variant === 'sanitation'
+            ? '#EA580C'
+            : variant === 'artist'
+              ? '#B45309'
+              : variant === 'foreigner'
+                ? '#0F766E'
+                : variant === 'girl'
+                  ? '#E11D48'
+                  : '#0284C7');
 
-  // Back hair for girl
-  if (variant === 'girl') {
+  // Back hair for girl / librarian / artist
+  if (variant === 'girl' || variant === 'artist') {
     ctx.fillStyle = hair;
     ctx.beginPath();
     ctx.arc(-14, -26, 13, 0, Math.PI * 2);
     ctx.arc(14, -26, 13, 0, Math.PI * 2);
     ctx.fill();
-    // Hair tie
-    ctx.fillStyle = '#FB7185';
+    if (variant === 'girl') {
+      ctx.fillStyle = '#FB7185';
+      ctx.beginPath();
+      ctx.arc(-11, -33, 3.5, 0, Math.PI * 2);
+      ctx.arc(11, -33, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (variant === 'librarian') {
+    // Neat bun behind head
+    ctx.fillStyle = hair;
     ctx.beginPath();
-    ctx.arc(-11, -33, 3.5, 0, Math.PI * 2);
-    ctx.arc(11, -33, 3.5, 0, Math.PI * 2);
+    ctx.arc(-18, -36, 11, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -412,6 +434,54 @@ export function drawDetailedCharacter(ctx: CanvasRenderingContext2D, opts: Chara
       // Striped scarf
       fillRoundRect(ctx, -12, -4, 24, 7, 3.5, '#F59E0B');
       fillRoundRect(ctx, 3, 2, 7, 15, 3, '#D97706');
+    } else if (variant === 'librarian') {
+      // Librarian lanyard + work card
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-7, -2);
+      ctx.lineTo(0, 14);
+      ctx.lineTo(7, -2);
+      ctx.stroke();
+      fillRoundRect(ctx, -5, 13, 10, 12, 2, '#FFFFFF', '#0F766E', 1);
+    } else if (variant === 'chef') {
+      // Double-breasted chef jacket buttons & red neckerchief
+      ctx.fillStyle = '#DC2626';
+      ctx.beginPath();
+      ctx.moveTo(-9, -3);
+      ctx.lineTo(9, -3);
+      ctx.lineTo(0, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#475569';
+      [-5, 5].forEach((bx) => {
+        [12, 21, 30].forEach((by) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      });
+    } else if (variant === 'sanitation') {
+      // High-visibility fluorescent safety vest stripes
+      fillRoundRect(ctx, -20, 12, 40, 5, 1, '#FEF08A');
+      fillRoundRect(ctx, -20, 24, 40, 5, 1, '#FEF08A');
+      fillRoundRect(ctx, -10, -2, 4, 34, 1, '#FEF08A');
+      fillRoundRect(ctx, 6, -2, 4, 34, 1, '#FEF08A');
+    } else if (variant === 'artist') {
+      // Cream painter apron with colorful paint dabs
+      fillRoundRect(ctx, -14, 5, 28, 34, 5, '#FEFCE8', '#D6D3D1', 1.2);
+      ctx.fillStyle = '#EF4444';
+      ctx.beginPath();
+      ctx.arc(-5, 22, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0284C7';
+      ctx.beginPath();
+      ctx.arc(5, 18, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#F59E0B';
+      ctx.beginPath();
+      ctx.arc(1, 28, 2.6, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -465,6 +535,34 @@ export function drawDetailedCharacter(ctx: CanvasRenderingContext2D, opts: Chara
     ctx.beginPath();
     ctx.ellipse(-6, -54, 14, 7, -0.2, 0, Math.PI * 2);
     ctx.fill();
+  } else if (variant === 'chef') {
+    // Crisp white chef toque hat
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(-10, -56, 10, 0, Math.PI * 2);
+    ctx.arc(0, -60, 12, 0, Math.PI * 2);
+    ctx.arc(10, -56, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    fillRoundRect(ctx, -17, -54, 34, 11, 3, '#FFFFFF', '#94A3B8', 1.3);
+  } else if (variant === 'artist') {
+    // Painter beret tilted stylishly
+    ctx.fillStyle = '#B91C1C';
+    ctx.beginPath();
+    ctx.ellipse(-3, -52, 23, 9, -0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7F1D1D';
+    ctx.fillRect(-4, -63, 4, 6);
+  } else if (variant === 'sanitation') {
+    // Orange visor safety cap
+    ctx.fillStyle = '#EA580C';
+    ctx.beginPath();
+    ctx.arc(0, -42, 22, Math.PI, Math.PI * 2);
+    ctx.closePath();
+    ctx.fill();
+    fillRoundRect(ctx, -6, -46, 30, 6, 3, '#C2410C');
   }
 
   // Cheeks
@@ -519,9 +617,9 @@ export function drawDetailedCharacter(ctx: CanvasRenderingContext2D, opts: Chara
     ctx.fill();
   }
 
-  // Doctor glasses
-  if (variant === 'doctor') {
-    ctx.strokeStyle = '#475569';
+  // Doctor & Librarian glasses
+  if (variant === 'doctor' || variant === 'librarian') {
+    ctx.strokeStyle = variant === 'doctor' ? '#475569' : '#B45309';
     ctx.lineWidth = 1.6;
     ctx.strokeRect(-14, -34, 11.5, 9.5);
     ctx.strokeRect(4.5, -34, 11.5, 9.5);
@@ -713,3 +811,98 @@ export function drawLushTree(
   ctx.fill();
   ctx.restore();
 }
+
+/**
+ * Draws a soft daylight cloud for outdoor Longgang scenes.
+ */
+export function drawSoftCloud(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale = 1,
+  alpha = 0.85
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+  ctx.beginPath();
+  ctx.arc(0, 0, 16, 0, Math.PI * 2);
+  ctx.arc(16, -4, 20, 0, Math.PI * 2);
+  ctx.arc(34, 0, 15, 0, Math.PI * 2);
+  ctx.arc(16, 7, 16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+/**
+ * Draws a realistic indoor potted plant for library, civic hall, or hospital scenes.
+ */
+export function drawPottedPlant(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale = 1
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Ceramic pot
+  ctx.fillStyle = '#D97706';
+  ctx.beginPath();
+  ctx.moveTo(-14, 0);
+  ctx.lineTo(14, 0);
+  ctx.lineTo(10, 26);
+  ctx.lineTo(-10, 26);
+  ctx.closePath();
+  ctx.fill();
+  fillRoundRect(ctx, -16, -4, 32, 6, 2, '#F59E0B');
+
+  // Layered leaves
+  const leaves: Array<[number, number, number]> = [
+    [-8, -14, -0.5],
+    [8, -14, 0.5],
+    [0, -22, 0],
+    [-13, -7, -0.85],
+    [13, -7, 0.85],
+  ];
+  leaves.forEach(([lx, ly, rot], idx) => {
+    ctx.save();
+    ctx.translate(lx, ly);
+    ctx.rotate(rot);
+    ctx.fillStyle = idx % 2 === 0 ? '#16A34A' : '#22C55E';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5.5, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  ctx.restore();
+}
+
+/**
+ * Draws an animated white wetland egret flying gracefully over water.
+ */
+export function drawFlyingBird(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  time: number,
+  scale = 1
+): void {
+  const flap = Math.sin(time * 7 + x * 0.04) * 7;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-14, flap);
+  ctx.quadraticCurveTo(-6, -6, 0, 0);
+  ctx.quadraticCurveTo(6, -6, 14, flap);
+  ctx.stroke();
+  ctx.restore();
+}
+

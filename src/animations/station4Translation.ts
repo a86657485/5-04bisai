@@ -1,6 +1,7 @@
 import { easeInOutCubic, easeOutBack, easeOutCubic, lerp, segmentProgress } from '../engine/timeline';
 import {
   drawDetailedCharacter,
+  drawPottedPlant,
   drawSceneHeader,
   drawSoftShadowCard,
   drawSpeechBubble,
@@ -20,6 +21,14 @@ export function renderStation4Translation(ctx: CanvasRenderingContext2D, t: numb
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, STAGE_W, STAGE_H);
 
+  // Architectural hall columns & soft sunlit windows
+  ctx.fillStyle = 'rgba(219, 234, 254, 0.55)';
+  fillRoundRect(ctx, 42, 74, 150, 120, 8, 'rgba(219, 234, 254, 0.55)', '#BFDBFE', 1);
+  fillRoundRect(ctx, 768, 74, 150, 120, 8, 'rgba(219, 234, 254, 0.55)', '#BFDBFE', 1);
+  // Subtle hall pillars
+  fillRoundRect(ctx, 214, 70, 18, 326, 2, '#E2E8F0');
+  fillRoundRect(ctx, 728, 70, 18, 326, 2, '#E2E8F0');
+
   // Civic Hall wall signage in background
   fillRoundRect(ctx, 290, 74, 380, 32, 6, '#1E3A8A');
   ctx.fillStyle = '#FFFFFF';
@@ -31,6 +40,9 @@ export function renderStation4Translation(ctx: CanvasRenderingContext2D, t: numb
   // Desk surface across bottom
   fillRoundRect(ctx, 24, 396, 912, 74, 10, '#E2E8F0', '#CBD5E1', 1.5);
   fillRoundRect(ctx, 24, 396, 912, 16, 4, '#CBD5E1');
+  // Indoor potted greenery flanking counter
+  drawPottedPlant(ctx, 200, 372, 0.85);
+  drawPottedPlant(ctx, 760, 372, 0.85);
 
   const p1 = segmentProgress(t, 0, 5.5);
   const p2 = segmentProgress(t, 5.5, 11);
@@ -136,13 +148,22 @@ export function renderStation4Translation(ctx: CanvasRenderingContext2D, t: numb
     ctx.stroke();
   }
 
-  // Chip title bar
+  // Chip title bar + live 4-stage pipeline indicators
   fillRoundRect(ctx, chipX + 12, chipY + 10, chipW - 24, 28, 6, '#1E293B');
-  ctx.fillStyle = '#38BDF8';
-  ctx.font = `700 12.5px ${FONT_FAMILY}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('智能语言翻译算法芯片 · 实时处理过程', chipX + chipW / 2, chipY + 24);
+  const stepNames = ['①语音识别', '②语义积木', '③规律转换', '④英文播报'];
+  const activeIdx = t < 5.5 ? 0 : t < 11 ? 1 : t < 17 ? 2 : 3;
+  stepNames.forEach((st, idx) => {
+    const sx = chipX + 68 + idx * 108;
+    const isAct = idx === activeIdx;
+    if (isAct) {
+      fillRoundRect(ctx, sx - 44, chipY + 14, 88, 20, 4, '#0284C7');
+    }
+    ctx.fillStyle = isAct ? '#FFFFFF' : idx < activeIdx ? '#38BDF8' : '#94A3B8';
+    ctx.font = `700 10.5px ${FONT_FAMILY}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(st, sx, chipY + 24);
+  });
 
   // Incoming Chinese sound wave (Left -> Chip)
   if (t >= 0.8 && t <= 7.5) {

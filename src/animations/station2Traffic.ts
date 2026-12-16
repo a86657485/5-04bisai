@@ -1,5 +1,6 @@
 import { easeInOutCubic, easeOutBack, easeOutCubic, lerp, segmentProgress } from '../engine/timeline';
 import {
+  drawDetailedCharacter,
   drawLushTree,
   drawSceneHeader,
   drawSoftShadowCard,
@@ -30,12 +31,24 @@ export function renderStation2Traffic(ctx: CanvasRenderingContext2D, t: number):
   ctx.fillStyle = '#E8F0E8';
   ctx.fillRect(0, 0, STAGE_W, STAGE_H);
 
-  // Subtle city blocks
+  // Subtle city blocks & Universiade scenic lake pool
   fillRoundRect(ctx, 24, 72, 912, 396, 14, '#EEF4EC', '#CBD5E1', 1.5);
   // Decorative city lawn blocks
   fillRoundRect(ctx, 130, 125, 190, 95, 12, '#DCEAD8');
   fillRoundRect(ctx, 280, 290, 210, 125, 12, '#DCEAD8');
-  fillRoundRect(ctx, 495, 120, 140, 88, 12, '#DCEAD8');
+  // Scenic Universiade Park lake (大运湖)
+  const lakeG = ctx.createLinearGradient(500, 95, 650, 195);
+  lakeG.addColorStop(0, '#BAE6FD');
+  lakeG.addColorStop(1, '#7DD3FC');
+  fillRoundRect(ctx, 488, 96, 152, 92, 34, lakeG, '#38BDF8', 1.2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.moveTo(516 + Math.sin(t * 2) * 5, 128);
+  ctx.lineTo(568 + Math.sin(t * 2) * 5, 128);
+  ctx.moveTo(552 - Math.sin(t * 2) * 4, 156);
+  ctx.lineTo(604 - Math.sin(t * 2) * 4, 156);
+  ctx.stroke();
 
   const p1 = segmentProgress(t, 0, 5.5);
   const p2 = segmentProgress(t, 5.5, 11.5);
@@ -264,6 +277,8 @@ export function renderStation2Traffic(ctx: CanvasRenderingContext2D, t: number):
   const pkH = 224;
   drawSoftShadowCard(ctx, pkX, pkY, pkW, pkH, 12, '#334155', '#1E293B');
 
+  const busParkedInB06 = t >= 20.1;
+
   ctx.fillStyle = '#F8FAFC';
   ctx.font = `700 12.5px ${FONT_FAMILY}`;
   ctx.textAlign = 'left';
@@ -271,7 +286,7 @@ export function renderStation2Traffic(ctx: CanvasRenderingContext2D, t: number):
   ctx.fillStyle = '#4ADE80';
   ctx.font = `700 11.5px ${MONO_FAMILY}`;
   ctx.textAlign = 'right';
-  ctx.fillText(p4 > 0.72 ? '余位: 1' : '余位: 2', pkX + pkW - 14, pkY + 22);
+  ctx.fillText(busParkedInB06 ? '余位: 1' : '余位: 2', pkX + pkW - 14, pkY + 22);
 
   // 8 Parking bays (2 rows of 4)
   const bays = [
@@ -294,29 +309,30 @@ export function renderStation2Traffic(ctx: CanvasRenderingContext2D, t: number):
     const bh = 68;
 
     const isTarget = bay.target;
-    const bayBg = bay.occupied
+    const isNowOccupied = bay.occupied || (isTarget && busParkedInB06);
+    const bayBg = isNowOccupied
       ? '#475569'
       : isTarget && p4 > 0
         ? `rgba(16, 185, 129, ${0.35 + Math.sin(t * 7) * 0.16})`
         : 'rgba(16, 185, 129, 0.2)';
-    const bayBorder = bay.occupied ? '#94A3B8' : '#34D399';
-    fillRoundRect(ctx, bx, by, bw, bh, 5, bayBg, bayBorder, isTarget && p4 > 0 ? 2.5 : 1.2);
+    const bayBorder = isNowOccupied ? '#94A3B8' : '#34D399';
+    fillRoundRect(ctx, bx, by, bw, bh, 5, bayBg, bayBorder, isTarget && p4 > 0 && !busParkedInB06 ? 2.5 : 1.2);
 
     // Bay ID & LED dot
-    ctx.fillStyle = bay.occupied ? '#CBD5E1' : '#A7F3D0';
+    ctx.fillStyle = isNowOccupied ? '#CBD5E1' : '#A7F3D0';
     ctx.font = `700 10px ${MONO_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.fillText(bay.id, bx + bw / 2, by + 13);
 
-    // Overhead sensor LED
-    ctx.fillStyle = bay.occupied ? '#EF4444' : '#22C55E';
+    // Overhead sensor LED (turns red automatically when bus occupies B06!)
+    ctx.fillStyle = isNowOccupied ? '#EF4444' : '#22C55E';
     ctx.beginPath();
     ctx.arc(bx + bw / 2, by + bh - 8, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
     if (bay.occupied) {
       drawTopDownVehicle(ctx, bx + bw / 2, by + 37, Math.PI / 2, 'car', idx % 2 === 0 ? '#94A3B8' : '#64748B');
-    } else if (!isTarget || p4 < 0.72) {
+    } else if (!isTarget || !busParkedInB06) {
       ctx.fillStyle = '#ECFDF5';
       ctx.font = `700 11px ${FONT_FAMILY}`;
       ctx.fillText('空位', bx + bw / 2, by + 38);
@@ -400,6 +416,24 @@ export function renderStation2Traffic(ctx: CanvasRenderingContext2D, t: number):
       ctx.restore();
     }
   }
+
+  // Friendly Grade-5 Student Guide observing the smart navigation on bottom-left corner
+  drawDetailedCharacter(ctx, {
+    x: 78,
+    y: 416,
+    scale: 0.68,
+    time: t,
+    facing: 'right',
+    mood: t >= 11.5 ? 'happy' : 'curious',
+    variant: 'girl',
+    waveArm: t >= 19.5,
+  });
+  fillRoundRect(ctx, 42, 452, 74, 16, 4, '#059669');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `700 9px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('研学小导游', 79, 460);
 
   // Bottom scientific formula ribbon
   fillRoundRect(ctx, 24, 480, 912, 44, 10, 'rgba(255,255,255,0.95)', '#CBD5E1', 1);

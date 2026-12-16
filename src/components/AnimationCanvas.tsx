@@ -39,87 +39,70 @@ export function AnimationCanvas({
   });
   propsRef.current = { stationId, durationSec, isPlaying, speed, onTimeSync, onComplete };
 
-  // Synchronize explicit seeks or station changes into internal time ref and redraw immediately
+  const drawFrame = (stId: number, tSec: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(STAGE_W * dpr);
+    const targetH = Math.round(STAGE_H * dpr);
+    if (canvas.width !== targetW || canvas.height !== targetH) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    renderStationFrame(stId, ctx, tSec);
+  };
+
+  // Synchronize explicit seeks or station changes into internal time ref and redraw once immediately
   useEffect(() => {
     timeRef.current = externalTime;
     completedRef.current = externalTime >= durationSec - 0.02;
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const targetW = Math.round(STAGE_W * dpr);
-        const targetH = Math.round(STAGE_H * dpr);
-        if (canvas.width !== targetW || canvas.height !== targetH) {
-          canvas.width = targetW;
-          canvas.height = targetH;
-        }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        renderStationFrame(stationId, ctx, timeRef.current);
-      }
-    }
+    drawFrame(stationId, timeRef.current);
   }, [stationId, seekNonce, durationSec, externalTime]);
 
-  // Main 60fps canvas animation loop (throttled UI state sync to ~10Hz)
+  // Run 60fps requestAnimationFrame loop ONLY while actively playing (zero idle CPU load when paused or behind modal)
   useEffect(() => {
+    if (!isPlaying) return;
+
     let rafId = 0;
     let lastTimestamp = performance.now();
     let lastUiSync = performance.now();
-
-    const drawCurrent = () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const targetW = Math.round(STAGE_W * dpr);
-      const targetH = Math.round(STAGE_H * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      renderStationFrame(propsRef.current.stationId, ctx, timeRef.current);
-    };
 
     const tick = (now: number) => {
       const dt = Math.min((now - lastTimestamp) / 1000, 0.1);
       lastTimestamp = now;
 
-      const { isPlaying: playing, speed: spd, durationSec: dur } = propsRef.current;
+      const { stationId: stId, speed: spd, durationSec: dur } = propsRef.current;
 
-      if (playing && !completedRef.current) {
+      if (!completedRef.current) {
         const nextTime = timeRef.current + dt * spd;
         if (nextTime >= dur) {
           timeRef.current = dur;
           completedRef.current = true;
-          drawCurrent();
+          drawFrame(stId, dur);
           propsRef.current.onTimeSync(dur);
           propsRef.current.onComplete();
-        } else {
-          timeRef.current = nextTime;
-          drawCurrent();
-          if (now - lastUiSync >= 95) {
-            lastUiSync = now;
-            propsRef.current.onTimeSync(nextTime);
-          }
+          return;
         }
-      } else {
-        drawCurrent();
+        timeRef.current = nextTime;
+        drawFrame(stId, nextTime);
+        if (now - lastUiSync >= 95) {
+          lastUiSync = now;
+          propsRef.current.onTimeSync(nextTime);
+        }
+        rafId = window.requestAnimationFrame(tick);
       }
-
-      rafId = window.requestAnimationFrame(tick);
     };
 
-    drawCurrent();
     rafId = window.requestAnimationFrame(tick);
-
     return () => {
       window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [isPlaying, stationId, seekNonce]);
 
   return (
     <div className="relative w-full aspect-video bg-[#F8FAFC] overflow-hidden rounded-xl border border-slate-200">

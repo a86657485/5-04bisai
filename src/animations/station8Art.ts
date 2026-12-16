@@ -1,5 +1,6 @@
 import { easeInOutCubic, easeOutBack, easeOutCubic, lerp, segmentProgress } from '../engine/timeline';
 import {
+  drawDetailedCharacter,
   drawFlowArrow,
   drawSceneHeader,
   drawSoftShadowCard,
@@ -191,6 +192,21 @@ export function renderStation8Art(ctx: CanvasRenderingContext2D, t: number): voi
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, STAGE_W, STAGE_H);
 
+  // Warm gallery ceiling spotlight cones illuminating left classics & right easel
+  [142, 780].forEach((spotX) => {
+    const cone = ctx.createLinearGradient(spotX, 66, spotX, 340);
+    cone.addColorStop(0, 'rgba(253, 224, 71, 0.22)');
+    cone.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = cone;
+    ctx.beginPath();
+    ctx.moveTo(spotX - 24, 66);
+    ctx.lineTo(spotX + 24, 66);
+    ctx.lineTo(spotX + 128, 340);
+    ctx.lineTo(spotX - 128, 340);
+    ctx.closePath();
+    ctx.fill();
+  });
+
   // Subtle museum gallery wall wainscot
   ctx.fillStyle = '#F5F0E6';
   ctx.fillRect(0, 386, STAGE_W, 92);
@@ -364,41 +380,42 @@ export function renderStation8Art(ctx: CanvasRenderingContext2D, t: number): voi
   // Arrow Center -> Easel
   drawFlowArrow(ctx, 562, 224, 608, 224, '#D97706', easeOutCubic(segmentProgress(t, 11.5, 12.6)), true, t);
 
-  // RIGHT ZONE: Wooden Artist Easel & Live Progressive Oil Painting Canvas at Dafen Art Museum!
+  // RIGHT ZONE: Wooden Artist Easel + Young Student Artist at Dafen Art Museum!
   const easelX = 612;
   const easelY = 82;
   const easelW = 322;
   const easelH = 382;
   drawSoftShadowCard(ctx, easelX, easelY, easelW, easelH, 14, '#FFFFFF', p4 > 0 ? '#D97706' : '#CBD5E1');
 
-  // Wooden Easel Legs behind frame
+  // Wooden Easel Legs behind frame (centered at easelCenter = easelX + 192 to leave crisp room for young artist)
+  const easelCenter = easelX + 192;
   ctx.strokeStyle = '#92400E';
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 7.5;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(easelX + 161, easelY + 16);
-  ctx.lineTo(easelX + 82, easelY + 368);
-  ctx.moveTo(easelX + 161, easelY + 16);
-  ctx.lineTo(easelX + 240, easelY + 368);
+  ctx.moveTo(easelCenter, easelY + 18);
+  ctx.lineTo(easelCenter - 70, easelY + 366);
+  ctx.moveTo(easelCenter, easelY + 18);
+  ctx.lineTo(easelCenter + 70, easelY + 366);
   ctx.stroke();
 
   // Wooden shelf bar of easel
-  fillRoundRect(ctx, easelX + 26, easelY + 318, easelW - 52, 14, 4, '#B45309', '#78350F', 1.4);
+  fillRoundRect(ctx, easelX + 70, easelY + 308, easelW - 86, 13, 4, '#B45309', '#78350F', 1.4);
 
   // Golden gallery picture frame
-  const fX = easelX + 34;
-  const fY = easelY + 42;
-  const fW = easelW - 68;
-  const fH = 266;
+  const fX = easelX + 79;
+  const fY = easelY + 40;
+  const fW = easelW - 102;
+  const fH = 256;
   fillRoundRect(ctx, fX - 8, fY - 8, fW + 16, fH + 16, 10, '#D97706', '#92400E', 2);
   fillRoundRect(ctx, fX - 3, fY - 3, fW + 6, fH + 6, 7, '#FDE68A');
 
-  // Progressive Oil Painting!
-  const paintProg = t < 12 ? 0 : segmentProgress(t, 12, 19.2);
+  // Progressive Oil Painting — completes cleanly at 18.4s right before Phase 4 celebration starts at 18.5s!
+  const paintProg = t < 12 ? 0 : segmentProgress(t, 12, 18.4);
   drawProgressiveOilPainting(ctx, fX, fY, fW, fH, paintProg, t);
 
-  // Animated virtual paintbrush sweeping during Phase 3 (12..18.5s)
-  if (t >= 12 && t <= 18.8) {
+  // Animated virtual paintbrush sweeping during Phase 3 (12..18.4s)
+  if (t >= 12 && t < 18.4) {
     const brushX = fX + 35 + ((t * 120) % (fW - 70));
     const brushY = fY + 40 + ((Math.sin(t * 3.5) * 0.5 + 0.5) * (fH - 80));
     ctx.save();
@@ -419,16 +436,68 @@ export function renderStation8Art(ctx: CanvasRenderingContext2D, t: number): voi
     ctx.restore();
   }
 
-  // Gallery Nameplate below painting
-  fillRoundRect(ctx, easelX + 46, easelY + 338, easelW - 92, 32, 6, p4 > 0 ? '#FEF3C7' : '#F8FAFC', p4 > 0 ? '#D97706' : '#CBD5E1', 1.3);
+  // Subtle golden gallery celebration sparkles in Phase 4 (t >= 18.5s)
+  if (t >= 18.5) {
+    const spPts: Array<[number, number]> = [
+      [fX - 4, fY - 6],
+      [fX + fW + 4, fY + 12],
+      [fX + fW - 14, fY + fH - 12],
+      [fX + 18, fY + 14],
+    ];
+    spPts.forEach(([sx, sy], idx) => {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 5 + idx * 1.4);
+      const r = 4 + pulse * 3;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.fillStyle = '#F59E0B';
+      ctx.globalAlpha = 0.65 + pulse * 0.35;
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.35, -r * 0.35);
+      ctx.lineTo(r, 0);
+      ctx.lineTo(r * 0.35, r * 0.35);
+      ctx.lineTo(0, r);
+      ctx.lineTo(-r * 0.35, r * 0.35);
+      ctx.lineTo(-r, 0);
+      ctx.lineTo(-r * 0.35, -r * 0.35);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+
+  // Cheerful Young Artist Student standing beside easel with beret & paint apron
+  drawDetailedCharacter(ctx, {
+    x: easelX + 34,
+    y: easelY + 308,
+    scale: 0.71,
+    time: t,
+    facing: 'right',
+    mood: t >= 18.5 ? 'amazed' : t >= 12 ? 'happy' : 'curious',
+    variant: 'artist',
+    waveArm: t >= 18.5,
+  });
+
+  // Gallery Nameplate below painting (offset cleanly right of the young artist)
+  fillRoundRect(
+    ctx,
+    easelX + 78,
+    easelY + 334,
+    easelW - 94,
+    32,
+    6,
+    p4 > 0 ? '#FEF3C7' : '#F8FAFC',
+    p4 > 0 ? '#D97706' : '#CBD5E1',
+    1.3
+  );
   ctx.fillStyle = p4 > 0 ? '#92400E' : '#64748B';
-  ctx.font = `700 12px ${FONT_FAMILY}`;
+  ctx.font = `700 11.5px ${FONT_FAMILY}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(
     t < 12 ? '等待生成画作...' : t < 18.5 ? `油画渲染中 · ${Math.round(paintProg * 100)}%` : '《龙岗秋色油画》· 激发创意灵感',
-    easelX + easelW / 2,
-    easelY + 354
+    easelX + 78 + (easelW - 94) / 2,
+    easelY + 350
   );
 
   // Bottom scientific formula ribbon

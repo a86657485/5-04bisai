@@ -2,6 +2,7 @@ import { easeInOutCubic, easeOutBack, easeOutCubic, lerp, segmentProgress } from
 import {
   drawDetailedCharacter,
   drawFlowArrow,
+  drawPottedPlant,
   drawSceneHeader,
   drawSoftShadowCard,
   drawSpeechBubble,
@@ -43,15 +44,15 @@ function drawRealisticThoracicCT(
   ctx.ellipse(0, 2, radius * 0.84, radius * 0.7, 0, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Left & Right lung parenchyma (dark air-filled cavities)
+  // Standard axial chest CT orientation: image LEFT = Patient Right Lung (R), image RIGHT = Patient Left Lung (L)
   ctx.fillStyle = '#0B1120';
-  // Left lung
+  // Patient Right Lung (on image LEFT)
   ctx.beginPath();
   ctx.ellipse(-radius * 0.36, 0, radius * 0.34, radius * 0.54, 0.14, 0, Math.PI * 2);
   ctx.fill();
-  // Right lung
+  // Patient Left Lung (on image RIGHT, slightly indented by cardiac shadow)
   ctx.beginPath();
-  ctx.ellipse(radius * 0.36, 0, radius * 0.34, radius * 0.54, -0.14, 0, Math.PI * 2);
+  ctx.ellipse(radius * 0.36, 2, radius * 0.32, radius * 0.52, -0.14, 0, Math.PI * 2);
   ctx.fill();
 
   // Subtle pulmonary vascular branching lines
@@ -71,10 +72,10 @@ function drawRealisticThoracicCT(
     ctx.stroke();
   });
 
-  // Mediastinum / heart shadow (center-anterior)
+  // Mediastinum / heart shadow (tilts gently toward patient's Left = image RIGHT)
   ctx.fillStyle = '#334155';
   ctx.beginPath();
-  ctx.ellipse(4, -10 * (radius / 80), radius * 0.2, radius * 0.24, 0.1, 0, Math.PI * 2);
+  ctx.ellipse(8 * (radius / 80), -10 * (radius / 80), radius * 0.21, radius * 0.25, -0.18, 0, Math.PI * 2);
   ctx.fill();
 
   // Spine vertebra (posterior bone)
@@ -83,8 +84,8 @@ function drawRealisticThoracicCT(
   ctx.ellipse(0, radius * 0.48, radius * 0.14, radius * 0.12, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Tiny subtle pulmonary nodule on slice 62 (right upper-mid lobe)
-  const lesionX = radius * 0.38;
+  // Tiny subtle pulmonary nodule on slice 62 in Patient's Right Lung (image LEFT = R)
+  const lesionX = -radius * 0.36;
   const lesionY = -radius * 0.14;
   if (sliceNum >= 56 && sliceNum <= 68) {
     ctx.fillStyle = '#E2E8F0';
@@ -113,23 +114,30 @@ function drawRealisticThoracicCT(
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Callout tag
-    fillRoundRect(ctx, -56, -44, 116, 22, 5, '#DC2626', '#FFFFFF', 1.2);
+    // Callout tag anchored cleanly within dark CT frame
+    fillRoundRect(ctx, -36, -46, 116, 22, 5, '#DC2626', '#FFFFFF', 1.2);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `700 10px ${FONT_FAMILY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('▲ 微小病灶 4.2mm', 2, -33);
+    ctx.fillText('▲ 微小病灶 4.2mm', 22, -35);
     ctx.restore();
   }
 
-  // Radiographic metadata corner text
+  // Radiographic metadata & standard R/L orientation markers (R = left, L = right)
   ctx.fillStyle = '#94A3B8';
   ctx.font = `600 9.5px ${MONO_FAMILY}`;
   ctx.textAlign = 'left';
   ctx.fillText(`CT #${String(sliceNum).padStart(3, '0')}/120`, -radius - 4, -radius - 2);
   ctx.textAlign = 'right';
   ctx.fillText('LUNG-WIN', radius + 4, -radius - 2);
+
+  ctx.fillStyle = '#38BDF8';
+  ctx.font = `700 10.5px ${MONO_FAMILY}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('R', -radius - 5, 4);
+  ctx.textAlign = 'right';
+  ctx.fillText('L', radius + 5, 4);
 
   ctx.restore();
 }
@@ -233,19 +241,19 @@ export function renderStation7Medical(ctx: CanvasRenderingContext2D, t: number):
         ? Math.min(62, Math.floor(lerp(14, 62, easeInOutCubic(p2))))
         : 62;
 
-  // Draw the detailed thoracic CT scan
+  // Draw the detailed thoracic CT scan (lesion highlight activates tightly with Phase 3 at 11.5s)
   drawRealisticThoracicCT(
     ctx,
     midX + midW / 2,
     midY + 148,
     92,
-    t >= 11.8,
+    t >= 11.5,
     t,
     currentSlice
   );
 
   // Sweeping blue AI scan laser bar across CT during Phase 2
-  if (t >= 5.5 && t <= 11.8) {
+  if (t >= 5.5 && t < 11.5) {
     const beamY = midY + 56 + ((t * 145) % 182);
     const beamGrad = ctx.createLinearGradient(0, beamY - 16, 0, beamY + 16);
     beamGrad.addColorStop(0, 'rgba(14, 165, 233, 0)');
@@ -261,9 +269,9 @@ export function renderStation7Medical(ctx: CanvasRenderingContext2D, t: number):
     ctx.stroke();
   }
 
-  // Bottom of Center Card: Generated "AI参考分析单" (Phase 3+)
+  // Bottom of Center Card: Generated "AI参考分析单" (Phase 3+, synced to 11.5s)
   const repY = midY + 264;
-  if (t < 11.6) {
+  if (t < 11.5) {
     fillRoundRect(ctx, midX + 18, repY, midW - 36, 102, 10, '#F8FAFC', '#CBD5E1', 1);
     ctx.fillStyle = '#0369A1';
     ctx.font = `700 12.5px ${FONT_FAMILY}`;
@@ -277,7 +285,7 @@ export function renderStation7Medical(ctx: CanvasRenderingContext2D, t: number):
     ctx.font = `700 10.5px ${MONO_FAMILY}`;
     ctx.fillText(`分析进度：${scanPct}% · 用时 2.4 秒`, midX + midW / 2, repY + 88);
   } else {
-    const repPop = easeOutBack(segmentProgress(t, 11.8, 13.0));
+    const repPop = easeOutBack(segmentProgress(t, 11.5, 12.6));
     ctx.save();
     ctx.translate(midX + midW / 2, repY + 51);
     ctx.scale(repPop, repPop);
@@ -288,7 +296,7 @@ export function renderStation7Medical(ctx: CanvasRenderingContext2D, t: number):
     ctx.fillText('AI影像参考分析单（供医生复核）', -(midW - 36) / 2 + 12, -32);
     ctx.fillStyle = '#0F172A';
     ctx.font = `600 11px ${FONT_FAMILY}`;
-    ctx.fillText('• 定位切片：第 062 层（右肺中上叶）', -(midW - 36) / 2 + 12, -10);
+    ctx.fillText('• 定位切片：第 062 层（右肺中上叶 R）', -(midW - 36) / 2 + 12, -10);
     ctx.fillText('• 可疑大小：4.2 mm 微小高密度结节', -(midW - 36) / 2 + 12, 10);
     ctx.fillStyle = '#DC2626';
     ctx.font = `700 11px ${FONT_FAMILY}`;
@@ -312,21 +320,32 @@ export function renderStation7Medical(ctx: CanvasRenderingContext2D, t: number):
   ctx.textBaseline = 'middle';
   ctx.fillText('临床医生综合研判确诊', docX + docW / 2, docY + 23);
 
+  // Warm clinic interior details: subtle medical wall shelf + potted plant
+  fillRoundRect(ctx, docX + 18, docY + 150, 56, 38, 6, '#F0FDF4', '#BBF7D0', 1);
+  ctx.fillStyle = '#15803D';
+  ctx.fillRect(docX + 41, docY + 162, 10, 3);
+  ctx.fillRect(docX + 44.5, docY + 158.5, 3, 10);
+  ctx.fillStyle = '#64748B';
+  ctx.font = `600 8px ${FONT_FAMILY}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('呼吸内科', docX + 46, docY + 178);
+  drawPottedPlant(ctx, docX + 42, docY + 312, 0.72);
+
   // Doctor Character (White coat, stethoscope, glasses)
   drawDetailedCharacter(ctx, {
-    x: docX + 142,
+    x: docX + 154,
     y: docY + 244,
     scale: 1.18,
     time: t,
     facing: 'left',
-    mood: p4 > 0.2 ? 'happy' : 'curious',
+    mood: p4 > 0 ? 'happy' : 'curious',
     variant: 'doctor',
-    waveArm: p4 > 0.55,
+    waveArm: p4 > 0.45,
   });
 
-  // Doctor speech bubble in Phase 4
-  if (p4 > 0.1) {
-    const bPop = easeOutBack(segmentProgress(t, 17.8, 19.0));
+  // Doctor speech bubble tightly synced to Phase 4 (17.5s)
+  if (t >= 17.5) {
+    const bPop = easeOutBack(segmentProgress(t, 17.5, 18.6));
     ctx.save();
     ctx.translate(docX + 142, docY + 100);
     ctx.scale(bPop, bPop);
