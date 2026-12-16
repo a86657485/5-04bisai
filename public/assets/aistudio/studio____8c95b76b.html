@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>课时教学设计——第4课《算法应用在龙岗》</title>
+  <style>
+    /* 页面与打印基础设置 */
+    @page {
+      size: A4 portrait;
+      margin: 14mm 12mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 0 48px;
+      background-color: #e9eef3;
+      color: #111;
+      font-family: "SimSun", "Songti SC", "STSong", "Noto Serif SC", "Microsoft YaHei", serif;
+      font-size: 10.5pt;
+      line-height: 1.65;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* 顶部悬浮工具栏（打印隐藏） */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 999;
+      width: 210mm;
+      max-width: 96vw;
+      margin: 0 auto 16px;
+      padding: 10px 16px;
+      background: #1f3a5f;
+      color: #fff;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      font-size: 13px;
+    }
+
+    .toolbar-title {
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 5px;
+      padding: 6px 13px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .btn-print {
+      background: #2e8b57;
+      color: #fff;
+    }
+    .btn-print:hover { background: #257347; }
+
+    .btn-word {
+      background: #2b6cb0;
+      color: #fff;
+    }
+    .btn-word:hover { background: #22568f; }
+
+    .btn-edit {
+      background: #f59e0b;
+      color: #111;
+    }
+    .btn-edit:hover { background: #d97706; color: #fff; }
+    .btn-edit.active {
+      background: #ef4444;
+      color: #fff;
+    }
+
+    /* A4 纸张主容器 */
+    .page-sheet {
+      width: 210mm;
+      max-width: 96vw;
+      margin: 0 auto;
+      background: #fff;
+      padding: 16mm 14mm;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .doc-title {
+      text-align: center;
+      font-family: "SimHei", "Heiti SC", "Microsoft YaHei", sans-serif;
+      font-size: 20pt;
+      font-weight: 700;
+      letter-spacing: 6px;
+      margin: 0 0 14px;
+      color: #000;
+    }
+
+    /* 主模板表格 */
+    table.template-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000;
+      table-layout: fixed;
+    }
+
+    table.template-table > tbody > tr > td,
+    table.template-table > tbody > tr > th {
+      border: 1px solid #000;
+      padding: 8px 10px;
+      vertical-align: top;
+      word-wrap: break-word;
+    }
+
+    .meta-label {
+      width: 15%;
+      text-align: center;
+      vertical-align: middle !important;
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      font-weight: 700;
+      background-color: #f4f6f9;
+    }
+
+    .meta-value {
+      width: 35%;
+      vertical-align: middle !important;
+    }
+
+    .section-title {
+      font-family: "SimHei", "Heiti SC", "Microsoft YaHei", sans-serif;
+      font-size: 11.5pt;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: #000;
+    }
+
+    .sub-title {
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      font-size: 10.5pt;
+      font-weight: 700;
+      margin: 8px 0 4px;
+      color: #111;
+    }
+
+    p {
+      margin: 4px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 4px 0 6px;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 3px;
+      text-align: justify;
+    }
+
+    .highlight {
+      font-weight: 700;
+      color: #000;
+    }
+
+    .tag {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid #444;
+      border-radius: 3px;
+      font-size: 9pt;
+      font-family: "Microsoft YaHei", sans-serif;
+      background: #f5f7fa;
+      margin-right: 3px;
+    }
+
+    /* 内嵌规范子表格 */
+    table.inner-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 8px;
+      font-size: 9.5pt;
+      line-height: 1.5;
+    }
+
+    table.inner-table th,
+    table.inner-table td {
+      border: 1px solid #333;
+      padding: 5px 7px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    table.inner-table thead th {
+      background-color: #eef2f7;
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    table.inner-table thead {
+      display: table-header-group;
+    }
+
+    .center {
+      text-align: center !important;
+      vertical-align: middle !important;
+    }
+
+    /* 教学过程 5 列嵌套大表 */
+    .process-cell {
+      padding: 0 !important;
+    }
+
+    .process-header-bar {
+      padding: 8px 10px;
+      border-bottom: 1px solid #000;
+      background-color: #f4f6f9;
+    }
+
+    table.process-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 9.5pt;
+      line-height: 1.52;
+      table-layout: fixed;
+    }
+
+    table.process-table thead {
+      display: table-header-group;
+    }
+
+    table.process-table th,
+    table.process-table td {
+      border: 1px solid #000;
+      padding: 6px 7px;
+      vertical-align: top;
+    }
+
+    table.process-table th {
+      background-color: #eef2f7;
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      font-weight: 700;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    table.process-table tr:first-child th { border-top: none; }
+    table.process-table tr:last-child td { border-bottom: none; }
+    table.process-table tr th:first-child,
+    table.process-table tr td:first-child { border-left: none; }
+    table.process-table tr th:last-child,
+    table.process-table tr td:last-child { border-right: none; }
+
+    /* 同伴互评卡片 */
+    .peer-card {
+      border: 1px dashed #333;
+      background: #fafbfc;
+      padding: 8px 12px;
+      margin-top: 6px;
+      font-size: 9.8pt;
+    }
+
+    /* 板书设计结构化视觉框 */
+    .blackboard-box {
+      border: 1.5px solid #222;
+      border-radius: 4px;
+      padding: 12px 14px;
+      background: #fcfdfd;
+    }
+
+    .bb-main-title {
+      text-align: center;
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      font-size: 13pt;
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .bb-sub-title {
+      text-align: center;
+      font-size: 9.8pt;
+      color: #333;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px dashed #666;
+    }
+
+    .bb-grid {
+      display: table;
+      width: 100%;
+      table-layout: fixed;
+    }
+
+    .bb-col {
+      display: table-cell;
+      width: 50%;
+      vertical-align: top;
+      padding: 0 8px;
+    }
+
+    .bb-col:first-child {
+      border-right: 1px dashed #777;
+      padding-left: 2px;
+    }
+
+    .bb-col:last-child {
+      padding-right: 2px;
+    }
+
+    .bb-col-title {
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      font-weight: 700;
+      font-size: 10.5pt;
+      margin-bottom: 6px;
+      text-align: center;
+      background: #eef2f7;
+      padding: 3px 6px;
+      border: 1px solid #444;
+    }
+
+    .bb-ipo-step {
+      border: 1px solid #333;
+      border-radius: 4px;
+      padding: 4px 8px;
+      text-align: center;
+      background: #fff;
+      font-size: 9.6pt;
+    }
+
+    .bb-arrow {
+      text-align: center;
+      font-weight: 700;
+      font-size: 11pt;
+      line-height: 1.2;
+      margin: 2px 0;
+    }
+
+    .bb-value-box {
+      margin-top: 8px;
+      border: 1.5px solid #222;
+      background: #f4f6f9;
+      padding: 6px 8px;
+      text-align: center;
+      font-family: "SimHei", "Microsoft YaHei", sans-serif;
+      font-weight: 700;
+      font-size: 10pt;
+    }
+
+    /* 作业板块 */
+    .hw-box {
+      border: 1px solid #555;
+      padding: 8px 10px;
+      margin: 6px 0;
+      background: #fff;
+    }
+
+    .hw-answer {
+      background: #f6f8fa;
+      border-left: 3px solid #333;
+      padding: 6px 10px;
+      margin-top: 6px;
+      font-size: 9.6pt;
+    }
+
+    .edit-hint {
+      color: #888;
+      font-style: italic;
+    }
+
+    /* 编辑态高亮 */
+    .editing-mode .page-sheet {
+      outline: 3px dashed #f59e0b;
+    }
+
+    /* 打印专用样式 */
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .page-sheet {
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+      .blackboard-box, .peer-card, .hw-box {
+        break-inside: avoid;
+      }
+      table.inner-table tr {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 顶部功能工具栏（打印时自动隐藏） -->
+  <div class="toolbar no-print">
+    <div class="toolbar-title">📘 课时教学设计标准模板 · 五年级《算法应用在龙岗》</div>
+    <div class="toolbar-actions">
+      <button class="btn btn-edit" id="toggleEditBtn" onclick="toggleEdit()">✏️ 开启在线编辑</button>
+      <button class="btn btn-word" onclick="exportToWord()">📄 导出 Word (.doc)</button>
+      <button class="btn btn-print" onclick="window.print()">🖨️ 打印 / 另存 PDF</button>
+    </div>
+  </div>
+
+  <!-- A4 教案主体 -->
+  <div class="page-sheet" id="lessonDocument">
+    <h1 class="doc-title">课时教学设计</h1>
+
+    <table class="template-table">
+      <tbody>
+        <!-- 基本信息 -->
+        <tr>
+          <td class="meta-label">课题名称</td>
+          <td class="meta-value"><strong>第4课《算法应用在龙岗》</strong><br /><span style="font-size:9.2pt;color:#333;">（对应教材第一单元第4课《算法应用在身边》）</span></td>
+          <td class="meta-label">实施年级</td>
+          <td class="meta-value">五年级</td>
+        </tr>
+        <tr>
+          <td class="meta-label">设计者</td>
+          <td class="meta-value"><span class="edit-hint">（请点击上方“开启在线编辑”填写）</span></td>
+          <td class="meta-label">学校名称</td>
+          <td class="meta-value"><span class="edit-hint">（请点击上方“开启在线编辑”填写）</span></td>
+        </tr>
+
+        <!-- 一、教学内容分析 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">一、教学内容分析</div>
+
+            <div class="sub-title">1. 教材核心定位与目标聚焦</div>
+            <p>本课选自小学信息科技五年级全一册第一单元《算法与算法表示》第4课《算法应用在身边》，是一节面向五年级学生的<strong>沉浸式案例体验与认知建构课</strong>。本课紧紧锚定教材提出的两大核心目标：（1）<strong>通过对社会生活中算法应用案例的分析，了解身边的算法应用</strong>（熟悉8个典型应用及其作用）；（2）<strong>进一步巩固对算法的认识，知道算法在社会各领域扮演着重要的角色，发挥着不可替代的作用</strong>。</p>
+            <p>教材由<strong>学习活动1（生活中的应用：搜索引擎、交通出行、在线购物）</strong>、<strong>学习活动2（一些领域的应用：图像识别、医疗诊断、艺术创作、语言翻译、体育运动）</strong>以及<strong>拓展与提升（生活中的算法、人脸识别过程）</strong>构成。</p>
+
+            <div class="sub-title">2. 教材蓝色栏教学提示的深度转化</div>
+            <ul>
+              <li><strong>强调“算法应用”视角（P25蓝栏）：</strong>不只停留在软件表面操作，本课在每站体验前均设置<strong>20~25秒专业、科学、易懂的2D动画导学弹窗</strong>，体验后配套【算法透视镜】与站末科学评价关，引导学生透过应用表象巩固“算法是按步骤处理信息解决问题”的认识，体会算法便利、树立科学科技观。</li>
+              <li><strong>学习活动1三类生活应用（P26蓝栏）：</strong>搜索引擎聚焦<strong>关键词匹配与结果呈现</strong>；交通出行结合生活经验感受<strong>路况采集、路径规划与余位指引</strong>；在线购物清晰呈现<strong>搜索、推荐、价格分析、路径与调度</strong>四类算法协同工作。</li>
+              <li><strong>学习活动2五类领域应用（P27—P28蓝栏）：</strong>图像识别结合城市街区巡查，并拓展联结<strong>校园刷脸、车牌识别、拍照识植物</strong>等身边多场景；医疗诊断严谨落实<strong>分析医学数据、自动化分析影像辅助临床决策</strong>（明确说明不取代医生）；艺术创作先科普基于海量画作规律按提示重绘，再让学生<strong>亲手AI作画</strong>；语言翻译体验跨语种沟通；体育运动体会<strong>AI刷脸识别与时间差计算自动记录运动数据</strong>。</li>
+              <li><strong>拓展与提升（P28蓝栏人脸识别过程）：</strong>将蓝栏明确规范的人脸识别三步流程（<strong>采集人脸图像/视频数据 → 计算抽取人脸特征数据模型 → 与特征库比对验证身份</strong>）制成第5站的核心站前导学动画与站末排序测评题，科学巩固算法认知。</li>
+            </ul>
+
+            <div class="sub-title">3. 本土化研学路线设计（龙岗一日科技研学闭合环线 · 8站全线体验）</div>
+            <p>依托单元规划中8处真实龙岗地标，按龙岗真实地理方位与一日研学时间轴，编排为一条<strong>由西向东、南转西归</strong>的顺路环线，严密对应教材两大板块：</p>
+
+            <table class="inner-table">
+              <thead>
+                <tr>
+                  <th style="width:17%;">行程板块</th>
+                  <th style="width:14%;">站点与时间</th>
+                  <th style="width:23%;">龙岗真实研学地标</th>
+                  <th style="width:17%;">对应教材领域</th>
+                  <th style="width:29%;">站前导学 + 沉浸体验 + 站末评价聚焦</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td rowspan="3" class="center"><strong>第一程：上午</strong><br />智慧生活畅行线<br />（学习活动1）</td>
+                  <td class="center">第1站 · 08:30</td>
+                  <td>龙岗区图书馆吉华街道分馆</td>
+                  <td class="center">搜索引擎（信息搜索）</td>
+                  <td>关键词匹配导学 → 智能搜书体验 → 选词填空</td>
+                </tr>
+                <tr>
+                  <td class="center">第2站 · 10:00</td>
+                  <td>深圳大运中心周边</td>
+                  <td class="center">交通出行</td>
+                  <td>路径规划导学 → 避堵与泊车体验 → IPO流程补充</td>
+                </tr>
+                <tr>
+                  <td class="center">第3站 · 11:45</td>
+                  <td>龙岗中心城万科广场商圈</td>
+                  <td class="center">在线购物</td>
+                  <td>四算法协同导学 → 选餐与无人机配送 → 算法连线</td>
+                </tr>
+                <tr>
+                  <td rowspan="5" class="center"><strong>第二程：下午</strong><br />前沿领域探秘线<br />（学习活动2<br />+ P28拓展提升）</td>
+                  <td class="center">第4站 · 13:15</td>
+                  <td>龙岗区行政服务大厅</td>
+                  <td class="center">语言翻译</td>
+                  <td>语义转换导学 → 外语窗口实时翻译 → 原理单选</td>
+                </tr>
+                <tr>
+                  <td class="center">第5站 · 14:15</td>
+                  <td>园山街道安良湿地公园</td>
+                  <td class="center">体育运动 + 人脸识别</td>
+                  <td>人脸识别三步导学 → 步道刷脸计时 → 步骤排序+填空</td>
+                </tr>
+                <tr>
+                  <td class="center">第6站 · 15:10</td>
+                  <td>横岗街道</td>
+                  <td class="center">图像识别</td>
+                  <td>特征比对导学 → 街区巡查与生活彩蛋 → 场景多选</td>
+                </tr>
+                <tr>
+                  <td class="center">第7站 · 15:50</td>
+                  <td>龙岗区第三人民医院</td>
+                  <td class="center">医疗诊断</td>
+                  <td>影像辅助决策导学 → AI标病灶体验 → 科学判断</td>
+                </tr>
+                <tr>
+                  <td class="center">第8站 · 16:45</td>
+                  <td>大芬美术馆</td>
+                  <td class="center">艺术创作</td>
+                  <td>规律重绘导学 → 亲手AI画龙岗四季 → IPO流程补充</td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 二、学习者分析 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">二、学习者分析</div>
+            <ol>
+              <li><strong>已有基础与生活经验：</strong>五年级学生通过前3课已建立“算法就是解决问题的一步步有序方法”的基础认识，具备良好的计算机交互能力；作为龙岗本地学生，对图书馆、大运中心、万科广场、安良湿地公园、大芬油画村等地标极为熟悉，在日常生活中接触过搜索、导航、扫码点餐、刷脸打卡等场景，参与热情高。</li>
+              <li><strong>认知痛点与支架需求：</strong>五年级学生对医疗影像分析、街区图像巡查、AI艺术生成等专业领域缺乏系统直观体验；且若直接进入交互界面，容易“只顾点动画看热闹、忽视背后算法原理”，甚至存在前科学误解（如以为翻译机提前录好所有句子、以为AI看病可以完全取代医生、混淆图像识别与电子体温计）。</li>
+              <li><strong>应对策略：</strong>采用<strong>“每站体验前弹出20~25秒专业、科学、易懂的2D动画导学 → 2D实景沉浸体验验证 → 站末多样化科学小测评”</strong>的微闭环，先为学生建立准确概念，再在玩中学、做中学中扎实印证与反馈。</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 三、学习目标 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">三、学习目标</div>
+            <ol>
+              <li><strong>【信息意识 · 数字化学习与创新】</strong>通过观看每站动画导学并在2D龙岗研学应用中逐站体验8个真实社会生活案例，<strong>全面了解身边的8类算法应用</strong>，能准确说出每个应用发挥的主要作用。</li>
+              <li><strong>【计算思维 · 信息意识】</strong>通过2D动画导学、沉浸体验及多样化站末评价（选词填空、IPO流程补充、算法连线、人脸识别步骤排序等），<strong>进一步巩固对算法的认识</strong>，能用科学、通俗的语言说出自己对应用的理解。</li>
+              <li><strong>【信息社会责任 · 信息意识】</strong>结合生活与医疗、城市管理、艺术、体育、翻译等领域的体验与思考，<strong>切实感受算法给生活与社会带来的巨大便利，知道算法在社会各领域扮演着重要的角色，发挥着不可替代的作用</strong>。</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 重点难点 -->
+        <tr>
+          <td class="meta-label">教学重点</td>
+          <td colspan="3">在“动画导学—2D沉浸体验—站末闯关评价”中走遍龙岗8大地标，准确了解8个算法应用的作用，能用自己的话说出对应用的理解。</td>
+        </tr>
+        <tr>
+          <td class="meta-label">教学难点</td>
+          <td colspan="3">透过应用表面的趣味互动，科学理解其背后“输入相关数据—按算法步骤处理—输出结果”的机理（进一步巩固对算法的认识），体会算法在社会各领域不可替代的重要价值。</td>
+        </tr>
+
+        <!-- 四、学习评价设计 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">四、学习评价设计（体现逆向教学设计）</div>
+            <p>本课贯彻逆向教学设计<strong>“目标定标准 → 标准定题库 → 评价嵌体验 → 数据即时反馈”</strong>的闭环理念：在8个研学站点末尾分别嵌入1道<strong>题型多样、难度适中、科学严谨</strong>的交互式评价题（答对盖章发车；答错触发温馨科学提示，并支持一键回看【站前动画导学】关键画面自主纠偏），全部作答数据实时同步至<strong>教师端诊断看板</strong>与<strong>学生个人《研学成长报告单》</strong>，真正把学习效果可视化反馈出来。</p>
+
+            <div class="sub-title">1. 八站嵌入式站末评价题库总表（一站一题型 · 科学严谨 · 可直接用于2D Web应用开发）</div>
+            <table class="inner-table">
+              <thead>
+                <tr>
+                  <th style="width:13%;">站点与领域</th>
+                  <th style="width:12%;">评价题型</th>
+                  <th style="width:50%;">完整评价题目、词库/选项与标准答案</th>
+                  <th style="width:25%;">考察意图与科学严谨把关</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="center"><strong>第1站</strong><br />吉华图书馆<br />（搜索引擎）</td>
+                  <td class="center"><strong>选词填空题</strong><br />（拖拽填词）</td>
+                  <td>
+                    <strong>题目：</strong>请拖入合适词卡，还原图书馆智能检索的工作过程与作用：<br />
+                    我们在检索框输入“五年级 算法”，搜索引擎通过算法将它与馆藏图书数据库进行【 ① 】，并按相关度排序【 ② 】图书列表与书架位置。它的核心作用是帮助人们在海量信息中【 ③ 】找到所需资料。<br />
+                    <strong>词库：</strong>A. 关键词匹配　B. 精准呈现　C. 快速准确　D. 人工逐本翻找<br />
+                    <strong>标准答案：</strong>① <strong>A</strong>　② <strong>B</strong>　③ <strong>C</strong>
+                  </td>
+                  <td>紧扣P26蓝栏“关键词匹配、结果呈现”，排除“人工逐本翻找”，检测对搜索机理与高效查找作用的理解。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第2站</strong><br />大运中心周边<br />（交通出行）</td>
+                  <td class="center"><strong>IPO流程<br />补充题</strong><br />（拖拽补全）</td>
+                  <td>
+                    <strong>题目：</strong>大运中心智慧停车与导航怎样引导研学小巴顺利停好车？请拖入卡片补全算法流程：<br />
+                    • <strong>输入：</strong>出发地、目的地、实时路况与【 ① 】<br />
+                    • <strong>处理：</strong>路径规划算法计算【 ② 】并锁定可用空位<br />
+                    • <strong>输出：</strong>在屏幕显示导航路线与【 ③ 】<br />
+                    <strong>选项卡片：</strong>A. 停车场实时车位数据　B. 最优行驶路线　C. 剩余车位指引　D. 车辆外壳颜色<br />
+                    <strong>标准答案：</strong>① <strong>A</strong>　② <strong>B</strong>　③ <strong>C</strong>
+                  </td>
+                  <td>用标准IPO模型巩固算法认识；设干扰项“车辆外壳颜色”，科学渗透“只有与问题相关的数据才作为输入”。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第3站</strong><br />万科广场商圈<br />（在线购物）</td>
+                  <td class="center"><strong>连线题</strong><br />（左右配对）</td>
+                  <td>
+                    <strong>题目：</strong>在万科广场点无人机外卖时，下列环节分别靠哪类算法帮忙？请连一连：<br />
+                    1. 按你的口味偏好，首页展示可能喜欢的餐厅　　　a. 搜索算法<br />
+                    2. 输入“清淡快餐”，立刻筛出符合条件的餐品　　　b. 推荐算法<br />
+                    3. 对比满减优惠，帮消费者清晰算出划算价格　　　c. 价格分析算法<br />
+                    4. 安排合适无人机并规划安全快捷的送餐航线　　　d. 路径与调度算法<br />
+                    <strong>标准答案：</strong><strong>1—b，2—a，3—c，4—d</strong>
+                  </td>
+                  <td>100%对应P26蓝栏列举的购物算法分类，帮助学生理解生活平台背后是多种算法协同提升效率。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第4站</strong><br />行政服务大厅<br />（语言翻译）</td>
+                  <td class="center"><strong>单选题</strong><br />（原理辨析）</td>
+                  <td>
+                    <strong>题目：</strong>政务外语窗口翻译机将“欢迎来到龙岗科技研学！”实时译成英文播报给外国友人。下列说法<strong>最准确</strong>的是（　　）<br />
+                    A. 翻译机里提前录好了全世界每一句可能说的话，直接播放录音<br />
+                    B. 翻译算法先识别语音/文字的语义，再按语言规律转换为目标语言输出，帮助打破语言沟通障碍<br />
+                    C. 只要连上网络，翻译机不需要任何算法就能自动听懂各国语言<br />
+                    D. 语言翻译算法只能翻译单个英语单词，不能翻译完整句子<br />
+                    <strong>标准答案：</strong><strong>B</strong>
+                  </td>
+                  <td>呼应站前导学破除“提前存好录音”的朴素误解，科学理解语言翻译算法的基本机理及跨语种沟通作用。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第5站</strong><br />安良湿地公园<br />（体育运动<br />+人脸识别）</td>
+                  <td class="center"><strong>步骤排序题<br />+ 选词填空</strong><br />（双联闯关）</td>
+                  <td>
+                    <strong>题目（1）排一排：</strong>智慧步道打卡柱实现<strong>人脸识别</strong>的3个步骤，正确顺序是（　）→（　）→（　）：<br />
+                    ① 与特征库中的人脸数据进行比对，验证身份<br />
+                    ② 采集摄像头拍到的人脸图像（或视频）数据<br />
+                    ③ 通过计算抽取人脸特征数据模型<br />
+                    <strong>题目（2）填一填：</strong>系统识别出同一位运动者起点与终点的打卡时刻后，通过【 ④ 】算法算出运动时长，体现了体育算法【 ⑤ 】的作用。<br />
+                    <strong>词库：</strong>A. 时间差计算　B. 科学记录运动数据、助力全民健身　C. 随机估算时长<br />
+                    <strong>标准答案：</strong>（1）<strong>② → ③ → ①</strong>；（2）④ <strong>A</strong>，⑤ <strong>B</strong>
+                  </td>
+                  <td>严格对标P28蓝栏人脸识别三步规范流程，检验学生是否扎实理解人脸识别与运动计时算法的作用。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第6站</strong><br />横岗街道<br />（图像识别）</td>
+                  <td class="center"><strong>多选题</strong><br />（原理迁移）</td>
+                  <td>
+                    <strong>题目：</strong>横岗街区智能巡查通过采集画面、提取特征并比对特征库，自动发现垃圾堆积助力城市管理。下列身边应用中，<strong>同样主要依靠“图像识别”算法</strong>发挥作用的有（　　）（多选，选出3项）<br />
+                    A. 校园门口刷脸识别身份入校<br />
+                    B. 小区入口自动识别车牌号码抬杆放行<br />
+                    C. 手机拍照自动识别公园里的花草植物名称<br />
+                    D. 用电子体温计测量人体体温<br />
+                    <strong>标准答案：</strong><strong>A、B、C</strong>
+                  </td>
+                  <td>紧扣P27蓝栏列举的身边多场景图像识别案例；以“电子体温计（温度传感测量）”做科学边界区分，防止概念泛化。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第7站</strong><br />龙岗区三院<br />（医疗诊断）</td>
+                  <td class="center"><strong>判断题</strong><br />（2小题）</td>
+                  <td>
+                    <strong>题目：</strong>体验完龙岗三院AI影像助手后，请判断以下说法对（✔）还是错（✘）：<br />
+                    1. 医疗诊断算法能高速分析大量医学影像数据并标注可疑病灶，大幅提升筛查效率。（　）<br />
+                    2. 因为医疗诊断算法很先进，它可以完全取代医生，直接给病人开药和做手术。（　）<br />
+                    <strong>标准答案：</strong>1. <strong>✔</strong>　2. <strong>✘</strong><br />
+                    <span style="font-size:8.8pt;color:#333;">（App即时科学反馈：医疗算法核心作用是分析医学数据、提供参考方案、<strong>辅助医生临床决策</strong>，是守护健康的得力助手！）</span>
+                  </td>
+                  <td>严守P27蓝栏科学表述（“辅助临床决策”“提供参考方案”），帮助学生建立严谨理性的AI医疗科技观。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第8站</strong><br />大芬美术馆<br />（艺术创作）</td>
+                  <td class="center"><strong>IPO流程<br />补充题</strong><br />（拖拽补全）</td>
+                  <td>
+                    <strong>题目：</strong>你刚在大芬美术馆用AI画室创作了龙岗四季艺术画！请拖入卡片，理清它的算法工作过程：<br />
+                    • <strong>输入：</strong>龙岗风景底图 + 你选择的【 ① 】<br />
+                    • <strong>处理：</strong>艺术生成算法根据平时学习到的海量画作【 ② 】，按要求重新计算绘制<br />
+                    • <strong>输出：</strong>生成独一无二的【 ③ 】，激发创意灵感、丰富艺术体验<br />
+                    <strong>选项卡片：</strong>A. 季节与风格提示词　B. 笔触与色彩规律　C. 龙岗艺术纪念画作　D. 纸质颜料调色盘<br />
+                    <strong>标准答案：</strong>① <strong>A</strong>　② <strong>B</strong>　③ <strong>C</strong>
+                  </td>
+                  <td>与站前导学及第2站IPO首尾呼应，破除“AI凭空变画”神秘感，科学巩固生成算法的IPO工作过程。</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="sub-title">2. 三维学习成效评价量规（自动汇总生成个人《研学成长报告单》与教师端看板分布）</div>
+            <table class="inner-table">
+              <thead>
+                <tr>
+                  <th style="width:17%;">评价维度</th>
+                  <th style="width:23%;">伴随采集证据来源</th>
+                  <th style="width:20%;">初步了解（★）</th>
+                  <th style="width:20%;">基本理解（★★ · 达标）</th>
+                  <th style="width:20%;">深入理解（★★★ · 优秀）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="center"><strong>一、8大应用学习与作用掌握</strong></td>
+                  <td>8站动画导学完成度 + 8站体验打卡 + 站1/3/4/6/7评价表现</td>
+                  <td>体验了部分站点，能说出4—5个应用的作用，部分领域易混淆。</td>
+                  <td>走完8站并看完导学，站末评价订正后正确率≥80%，能准确说出7—8个应用的作用。</td>
+                  <td>全线通关，站末评价首答正确率≥85%（订正100%），能结合生活举出同类应用实例。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>二、算法认识巩固程度</strong></td>
+                  <td>站2/站8 IPO补全题 + 站5人脸识别三步排序题 + 错项回看纠偏轨迹</td>
+                  <td>停留在动画好玩层面，IPO流程或人脸识别三步仍有2处以上错漏。</td>
+                  <td>能正确完成IPO补全与人脸识别三步排序，明白应用背后是算法按步骤工作。</td>
+                  <td>首答准确完成IPO与人脸识别三步排序，能跨站总结“输入相关数据→按步处理→输出结果”共性。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>三、理解表达与价值认同</strong></td>
+                  <td>《龙岗算法地图》自述感言 + 同伴互评星级卡 + “算法价值词云墙”</td>
+                  <td>较难用自己的话介绍应用，对算法在各领域的重要性体会较浅。</td>
+                  <td>能用自己的话向同伴讲清1个应用的作用与大致算法过程，认同算法带来的便利。</td>
+                  <td>表达生动科学，能结合生活线与领域线具体说明算法不可替代的重要角色，获同伴满星认可。</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="sub-title">3. 同伴“讲一讲·评一评”互评星级卡（用于环节四）</div>
+            <div class="peer-card">
+              <div>同桌互看《龙岗算法地图》，每人用1分钟大方讲述自己印象最深的1个龙岗算法应用，倾听方勾选点亮星星：</div>
+              <div>☐ ⭐ <strong>作用讲得清：</strong>你清楚说出了这个应用是干什么的、发挥了什么作用。</div>
+              <div>☐ ⭐ <strong>算法说得准：</strong>你讲清了它背后大致靠什么算法、经过哪几步来帮忙（表述科学准确）。</div>
+              <div>☐ ⭐ <strong>价值感得真：</strong>你让我真切感受到了算法在生活或社会领域的重要性！</div>
+              <div style="margin-top:4px;"><strong>给同伴的一句点赞或小建议：</strong>____________________________________________________________</div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 五、教法学法 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">五、教法学法</div>
+            <p><strong>教法：</strong>① <strong>2D微动画先行导学法</strong>（每站体验前用20~25秒专业科学易懂的2D动画弹窗先行破题，扫清科学误区）；② <strong>沉浸情境体验法</strong>（依托龙岗8站真实一日研学环线，做中学、玩中学）；③ <strong>评学一体精准点拨法</strong>（依托教师端实时诊断看板捕捉8站测评错项，靶向点拨）。</p>
+            <p><strong>学法：</strong>① <strong>“先学—再验—后测—自纠”四步体验学习法</strong>（看导学懂原理 → 玩2D体验印证 → 闯科学评价关自测 → 答错回看导学自纠）；② <strong>归纳表达与同伴互评法</strong>（汇图写感言、当“小导游”讲给同伴听，在输出中深化理解）。</p>
+          </td>
+        </tr>
+
+        <!-- 六、教学准备 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">六、教学准备</div>
+            <p><strong>1. 硬件与纸质支架：</strong>信息科技实验室<strong>人手一机</strong>（局域网/联网联通）+ 教室高清交互大屏（教师端诊断看板投屏）；《智游龙岗·科技研学算法手册》第4页《龙岗算法地图》。</p>
+            <p><strong>2. 核心软件准备：</strong>2D交互Web学习应用<strong>《智游龙岗·算法研学体验馆》</strong>（学生端+教师端实时看板）。每站严格按<strong>“①站前2D动画导学弹窗（20~25秒，配语音朗读与重播键，右上角可随时回看）→ ②2D实景沉浸体验（50~70秒，附算法透视数据流）→ ③站末闯关评价弹窗（25~35秒）→ ④盖章解锁下一站”</strong>四步流运转，走完8站自动合成《龙岗算法地图》与《个人研学成长报告单》；教师端实时呈现<strong>8站通关进度榜、站末测评首答率与错项热力图、理解感言/价值词云墙、全班三维达标星级分布</strong>。</p>
+
+            <div class="sub-title">附：八站“站前算法动画导学弹窗”脚本与2D动画规格表（专业 · 科学 · 易懂）</div>
+            <table class="inner-table">
+              <thead>
+                <tr>
+                  <th style="width:13%;">站点</th>
+                  <th style="width:17%;">弹窗标题</th>
+                  <th style="width:32%;">2D微动画视觉脚本（20~25秒）</th>
+                  <th style="width:38%;">专业、科学、易懂的导学解说词（配音+重点高亮）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="center"><strong>第1站</strong><br />吉华图书馆<br />（搜索引擎）</td>
+                  <td>🔍 什么是“搜索引擎”？</td>
+                  <td>放大镜状“关键词”飞入海量2D图书数字矩阵，蓝色扫描波快速匹配标签，精准挑出3本最相关图书按星级排好队并点亮书架灯。</td>
+                  <td>图书馆藏书成千上万，一本本翻找太慢啦！<strong>搜索引擎</strong>就像超级图书管理员：当你输入<strong>关键词</strong>后，搜索算法会立刻将它与海量数据库进行<strong>匹配</strong>，并按相关度<strong>排序呈现</strong>结果，帮我们在信息海洋里快速准确找到所需资料！</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第2站</strong><br />大运中心<br />（交通出行）</td>
+                  <td>🚗 交通出行的“智慧大脑”</td>
+                  <td>2D俯视道路与停车场：路况与空位传感器向云端发送信号，云端瞬间对比3条路径，划掉拥堵红线，点亮畅通绿线直通绿色空车位。</td>
+                  <td>出门怕堵车、到场馆怕没车位？<strong>交通出行算法</strong>来帮忙！系统实时采集出发地、目的地、<strong>道路路况和停车场空位数据</strong>，通过<strong>路径规划算法</strong>快速算出省时畅通的<strong>最优路线</strong>并指引空位，让城市出行顺畅高效！</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第3站</strong><br />万科广场<br />（在线购物）</td>
+                  <td>🛒 在线购物的“四位算法小助手”</td>
+                  <td>2D购物屏旁依次点亮4个动态图标：🔍搜索筛餐品、❤️推荐猜偏好、🏷️价格算满减、🚁无人机规划空中航线飞抵用户手中。</td>
+                  <td>在手机上购物点餐，背后是四位算法小助手默契配合：<strong>搜索算法</strong>按词找商品，<strong>推荐算法</strong>根据偏好猜你喜欢，<strong>价格分析算法</strong>帮你比对优惠，<strong>路径与调度算法</strong>安排骑手或无人机规划航线快捷送达，大大提升购物与配送效率！</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第4站</strong><br />行政大厅<br />（语言翻译）</td>
+                  <td>🌐 翻译机怎么“听懂”各国话？</td>
+                  <td>左侧中文声波进入2D翻译芯片，转为发光“语义积木”，经“语言规律转换桥”重组为英文词块，右侧播报流利英文，中外友人微笑握手。</td>
+                  <td>翻译机里可没有提前录好全世界所有的句子哦！它靠<strong>语言翻译算法</strong>工作：先把输入的语音或文字识别成语义信息，再按照学习到的<strong>不同语言转换规律</strong>重新组织成目标语言输出，帮大家打破语言障碍、实现跨国顺畅沟通！</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第5站</strong><br />安良湿地<br />（体育运动<br />+人脸识别）</td>
+                  <td>🏃 智慧步道如何“刷脸又计时”？</td>
+                  <td>打卡柱镜头框住跑者人脸（①采集人脸图像）→ 脸上亮起蓝色特征点网格（②抽取特征模型）→ 网格飞入特征库配对亮绿灯（③比对验证身份）→ 起终点时钟相减跳出运动时长。</td>
+                  <td>智慧步道不用戴手环也能记录你的运动成绩！奥秘就在<strong>人脸识别算法</strong>与<strong>计时算法</strong>：打卡柱先<strong>①采集人脸图像数据</strong>，再计算<strong>②抽取独一无二的人脸特征数据模型</strong>，接着<strong>③与特征库比对验证身份</strong>；记下起终点时刻后，再用<strong>时间差计算</strong>得出运动时长，科学助力全民健身！</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第6站</strong><br />横岗街道<br />（图像识别）</td>
+                  <td>👁️ 城市的“智慧之眼”——图像识别</td>
+                  <td>2D高空巡查镜头扫过街区，画面转为像素矩阵→抽取垃圾袋形状纹理特征→比对特征库命中亮识别框；角落闪现校园刷脸、车牌抬杆、拍照识植物3个圆窗。</td>
+                  <td>计算机没有真正的眼睛，它是靠<strong>图像识别算法</strong>“看懂”世界的！系统先采集画面图像，提取物体的形状、颜色、纹理等<strong>关键特征</strong>，再与<strong>特征库</strong>比对识别目标。无论是横岗街区巡查垃圾，还是校园刷脸、车牌识别、拍照识植物，都离不开它！</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第7站</strong><br />龙岗三院<br />（医疗诊断）</td>
+                  <td>🩺 医院里的AI“读片好帮手”</td>
+                  <td>一叠2D医学CT切片高速滑过AI扫描光束，几秒钟内自动高亮标出一处微小病灶红圈并生成“AI参考分析单”，递给医生综合查看后点头确诊。</td>
+                  <td>医生每天要看成百上千张医学影像，微小病灶肉眼很容易疲劳漏看。<strong>医疗诊断算法</strong>能高速分析海量医学数据，自动标注可疑区域并提供参考方案。记住哦：它<strong>不能取代医生</strong>，而是作为得力助手<strong>辅助医生更高效、准确地做出临床决策</strong>，守护生命健康！</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>第8站</strong><br />大芬美术馆<br />（艺术创作）</td>
+                  <td>🎨 AI画师是怎么“学会”画画的？</td>
+                  <td>万幅经典画作化作金色笔触与色彩粒子流入2D“生成算法大脑”完成规律学习；右侧输入龙岗风景照+“秋枫、油画”提示词，画布逐层渲染出龙岗秋色油画。</td>
+                  <td>AI画画可不是凭空变魔术哦！<strong>艺术创作算法</strong>平时学习了海量优秀画作的<strong>构图、笔触与色彩规律</strong>；当你输入风景底图和<strong>季节、风格提示词</strong>后，算法就会按规律重新计算绘制出新作品，帮大家激发创意灵感，让更多人感受艺术创作的乐趣！</td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 七、教学过程 -->
+        <tr>
+          <td colspan="4" class="process-cell">
+            <div class="process-header-bar">
+              <div class="section-title" style="margin:0;">七、教学过程（共40分钟）</div>
+            </div>
+            <table class="process-table">
+              <thead>
+                <tr>
+                  <th style="width:12%;">教学环节及用时</th>
+                  <th style="width:27%;">教师活动</th>
+                  <th style="width:27%;">学生活动</th>
+                  <th style="width:17%;">目标达成证据</th>
+                  <th style="width:17%;">活动意图</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="center"><strong>环节一</strong><br />研学启程<br />明晰玩法<br />（4分钟）</td>
+                  <td>
+                    1. <strong>温故引新：</strong>回顾前3课核心认知——“算法就是解决问题的一步步有序方法”，追问：这些神奇算法在龙岗的真实生活里是怎么帮我们干活的？<br />
+                    2. <strong>发布一日研学与四步玩法：</strong>大屏打开2D交互应用《智游龙岗·算法研学体验馆》，展示上午生活线（3站）+下午领域线（5站）闭合环线，宣布闯关规则：<strong>每到一站先认真看20秒【动画导学】学懂科学原理，再亲手玩2D体验，最后闯过1道趣味评价关盖章出发！</strong>集齐8枚徽章即可合成专属《龙岗算法地图》。
+                  </td>
+                  <td>
+                    1. 回忆前3课算法概念，聊一聊平时在龙岗见过的智能应用。<br />
+                    2. 登录学生端Web应用，浏览2D龙岗环线地图上的8个熟悉地标，清楚“看动画导学 → 玩2D体验 → 闯科学评价关 → 盖章发车”的四步畅游流程，兴奋启程。
+                  </td>
+                  <td>全员顺利登录系统，能清晰复述今日需走遍龙岗8个地标及每站的“先导学、再体验、后评价”流程。</td>
+                  <td>以“动画导学先行+研学闯关盖章”明确课堂节奏，帮学生从一开始就带着“科学看算法”的意识走进沉浸体验。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>环节二</strong><br />上午生活线<br />学验评一体<br />（学习活动1<br />第1~3站）<br />（10分钟）</td>
+                  <td>
+                    1. <strong>首站微示范（1.5分钟）：</strong>以<strong>第1站·吉华图书馆</strong>做示范，大屏播放20秒【搜索引擎动画导学弹窗】（演示小喇叭听配音、看关键词高亮），点击【开始体验】演示输关键词亮书架，最后完成“选词填空”盖章发车，说明答错可点击【回看导学】自主纠偏。<br />
+                    2. <strong>放手畅游上午3站（6.5分钟）：</strong>学生人手一机走通<strong>站1吉华图书馆（选词填空）→ 站2大运中心（IPO流程补充）→ 站3万科广场（四类购物算法连线）</strong>。教师紧盯大屏<strong>教师端看板热力图</strong>，巡视帮扶进度偏慢的同学。<br />
+                    3. <strong>看板精准快评（2分钟）：</strong>依据看板实时错项数据靶向点拨（如：站2为何“车辆外壳颜色”不属于算法输入？因为只有与解决问题相关的数据才参与计算；站3回顾四位购物小助手如何默契配合）。请1—2名学生用自己的话小结生活类应用的作用。
+                  </td>
+                  <td>
+                    1. 观看第1站示范，迅速掌握“看动画导学—玩体验—闯评价关”的顺畅节奏。<br />
+                    2. <strong>自主走遍上午生活线3站：</strong><br />
+                    • 站1看搜索动画导学、体验搜书并完成选词填空；<br />
+                    • 站2看交通智慧大脑导学、体验避堵泊车并补全IPO流程图；<br />
+                    • 站3看四位购物小助手导学、体验无人机送餐并完成四算法连线。<br />
+                    集齐上午3枚生活徽章。<br />
+                    3. 结合大屏错项讲评巩固科学细节，用生活化语言概括上午3个应用的作用。
+                  </td>
+                  <td>
+                    1. <strong>看板证据：</strong>上午3站导学观看与通关率100%；站1选词填空、站2 IPO补全、站3四算法连线订正后正确率均≥95%。<br />
+                    2. <strong>认知证据：</strong>学生能说清“无关数据不作为输入”及购物多算法协同作用（达成<strong>目标1、2阶段达标</strong>）。
+                  </td>
+                  <td>“先动画导学再亲手体验”让每一站都看得明白、玩得透彻；依托看板即时点拨科学错项，把体验课上出学科严谨度。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>环节三</strong><br />下午领域线<br />拓视野·固算法<br />（学习活动2<br />第4~8站）<br />（15分钟）</td>
+                  <td>
+                    1. <strong>畅游下午5站全线通关（11.5分钟）：</strong>宣布研学小巴驶入下午“前沿领域探秘线”，鼓励学生认真看每站【动画导学】、沉浸体验并勇闯5道各具特色的科学评价关：<br />
+                    • <strong>站4·行政大厅：</strong>语义转换导学 → 实时翻译体验 → <strong>原理单选题</strong>；<br />
+                    • <strong>站5·安良湿地公园：</strong>人脸识别三步导学（P28蓝栏） → 刷脸计时 → <strong>步骤排序+选词填空</strong>；<br />
+                    • <strong>站6·横岗街道：</strong>城市智慧之眼导学 → 巡查垃圾与生活彩蛋 → <strong>场景多选题</strong>（P27蓝栏）；<br />
+                    • <strong>站7·龙岗三院：</strong>AI读片好帮手导学 → CT标病灶体验 → <strong>科学判断题</strong>；<br />
+                    • <strong>站8·大芬美术馆：</strong>AI学画规律导学 → 亲手AI画龙岗四季 → <strong>艺术生成IPO补全</strong>。<br />
+                    教师紧盯<strong>教师端热力图</strong>，引导答错学生一键【回看导学动画】自主顿悟。<br />
+                    2. <strong>看板科学深析与价值升华（3.5分钟）：</strong>投屏下午5站错项诊断榜，锚定三大升华点：<br />
+                    ① <strong>巩固算法认识（站5 &amp; 站8）：</strong>齐声复盘人脸识别三步流程，对比站2与站8共同的IPO框架，凝练“所有神奇应用的背后，都是算法按清晰步骤处理数据解决问题”；<br />
+                    ② <strong>严守科学边界（站6 &amp; 站7）：</strong>澄清电子体温计属温度测量而非图像识别；医疗AI能高速分析影像<strong>辅助医生临床决策</strong>，但<strong>不能取代医生</strong>；<br />
+                    ③ <strong>体会不可替代的作用：</strong>发起“假如社会缺少这些算法会怎样？”快聊并点亮大屏<strong>“算法价值词云墙”</strong>，升华算法在各领域不可替代的重要角色。
+                  </td>
+                  <td>
+                    1. <strong>沉浸走遍下午5站并集齐全部8枚徽章：</strong><br />
+                    • 站4看翻译导学，破除“提前录音”误区并完成单选；<br />
+                    • 站5看清人脸识别三步动画，体验步道刷脸并排出三步顺序；<br />
+                    • 站6看图像识别导学、巡查垃圾，多选辨出3个图像识别场景并排除电子体温计；<br />
+                    • 站7看医疗AI导学、体验CT标病灶，用判断题确立“辅助而非取代”科学观；<br />
+                    • 站8看AI作画规律导学、亲手创作专属龙岗纪念画，完成IPO流程补全。<br />
+                    2. 结合大屏数据复盘人脸识别三步与IPO共性，彻底理清科学概念边界。<br />
+                    3. 踊跃提交关键词汇入大屏词云墙，畅谈算法在社会各领域的巨大作用。
+                  </td>
+                  <td>
+                    1. <strong>看板证据：</strong>全班8站全线通关率≥95%；站5排序、站6多选、站7判断、站8 IPO补全订正后正确率均≥90%。<br />
+                    2. <strong>思维证据：</strong>能科学复述人脸识别三步过程、精准辨识图像识别与医疗AI辅助定位，并结合案例说出算法为何不可替代（全面突破<strong>重难点</strong>）。
+                  </td>
+                  <td>站前动画导学把翻译机理、人脸三步、医疗辅助、AI学画规律讲得专业又易懂，学生在亲手体验后答站末题水到渠成，兼具高趣味与科学含金量。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>环节四</strong><br />汇图成册<br />说理解·互评星<br />（7分钟）</td>
+                  <td>
+                    1. <strong>生成《龙岗算法地图》并写理解（3分钟）：</strong>引导学生点击【合成我的龙岗算法地图】，系统自动将8站徽章、作用摘要及大芬美术馆亲手生成的AI纪念画装裱成册（对应手册第4页）。请学生挑出<strong>1个最打动自己的应用</strong>，用1—2句<strong>自己的话</strong>写下“我对它的理解（它有什么作用、背后大概靠什么算法帮忙）”。<br />
+                    2. <strong>同桌“讲一讲·评一评”（4分钟）：</strong>同桌交换屏幕或手册，每人当1分钟“龙岗算法小导游”讲给同伴听；倾听方对照<strong>《互评星级卡》</strong>3条标准（作用讲得清、算法说得准、价值感得真）点亮星星并送上1句赞美或补充。大屏展示2—3张精选“学生理解名片”。
+                  </td>
+                  <td>
+                    1. 欣喜浏览集齐8站徽章与专属AI画作的《龙岗算法地图》，挑选印象最深的应用，用自己的话认真写下理解与感悟。<br />
+                    2. 与同桌轮流大方介绍所选应用的作用与背后算法，认真倾听并对照3条标准点星互评、互赠真诚评语。
+                  </td>
+                  <td>
+                    1. <strong>作品证据：</strong>100%学生生成完整8站《龙岗算法地图》，并用自己的话写清至少1个应用的理解。<br />
+                    2. <strong>表达与互评证据：</strong>学生能脱稿流畅向同伴讲清应用作用与大致算法步骤，同桌互评星级卡全员完成（达成<strong>目标1、2、3综合表达</strong>）。
+                  </td>
+                  <td>从客观测评升级为主观表达，用“自己写+讲给同伴听”检验真理解，把站前导学中的科学表述内化为学生自己的语言。</td>
+                </tr>
+                <tr>
+                  <td class="center"><strong>环节五</strong><br />成效反馈<br />总结升华<br />（4分钟）</td>
+                  <td>
+                    1. <strong>精准可视化反馈学习效果（2.5分钟）：</strong>请全班打开系统自动生成的<strong>《个人龙岗算法研学成长报告单》</strong>（直观呈现8站闯关战绩、三维达标星级与错题一键回看导学入口）；大屏同步投出<strong>全班8站掌握度总览与三维达标分布图</strong>，肯定全班收获，并对个别首答率略低的1个知识点做15秒贴心回温。<br />
+                    2. <strong>总结升华与作业布置（1.5分钟）：</strong>对照板书提炼升华——算法就在龙岗身边，点亮生活、赋能百业、不可替代！希望同学们永葆好奇心，学好算法、用好算法。布置轻松有趣的课后作业。
+                  </td>
+                  <td>
+                    1. 查看个人《研学成长报告单》，清晰了解自己8站测评表现与三维达标星级，如有薄弱项点击1句话温故或回看导学片段，收获清晰反馈。<br />
+                    2. 齐声回顾8大应用领域与算法核心价值，将地图归档至研学手册第4页，记下课后作业。
+                  </td>
+                  <td><strong>终结性数据证据：</strong>每名学生获得详尽的8站测评反馈与三维达标星级；教师端直观掌握全班达标率（★★及以上占比），真正实现教、学、评一致闭环。</td>
+                  <td>让每名孩子清晰“看见”自己的成长，让教师拿准教学实效，以满满的成就感收官逆向教学闭环。</td>
+                </tr>
+              </tbody>
+            </table>
+          </td>
+        </tr>
+
+        <!-- 八、板书设计 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">八、板书设计</div>
+            <div class="blackboard-box">
+              <div class="bb-main-title">第4课　算法应用在龙岗</div>
+              <div class="bb-sub-title">——智游龙岗 · 导学、体验与理解身边的算法</div>
+              <div class="bb-grid">
+                <div class="bb-col">
+                  <div class="bb-col-title">龙岗一日研学 · 8大应用与作用</div>
+                  <p style="margin:4px 0 2px;"><strong>▶ 上午 · 生活应用（便捷高效）</strong></p>
+                  <ul style="margin:2px 0 6px;padding-left:18px;font-size:9.6pt;">
+                    <li>① 吉华图书馆 → <strong>搜索引擎</strong>（关键词快查）</li>
+                    <li>② 大运中心 → <strong>交通出行</strong>（导航找车位）</li>
+                    <li>③ 万科广场 → <strong>在线购物</strong>（四算法协同）</li>
+                  </ul>
+                  <p style="margin:4px 0 2px;"><strong>▶ 下午 · 领域应用（赋能百业）</strong></p>
+                  <ul style="margin:2px 0 2px;padding-left:18px;font-size:9.6pt;">
+                    <li>④ 行政大厅 → <strong>语言翻译</strong>（破语言障碍）</li>
+                    <li>⑤ 安良湿地 → <strong>体育运动</strong>（刷脸记时长）</li>
+                    <li>⑥ 横岗街道 → <strong>图像识别</strong>（城市智慧眼）</li>
+                    <li>⑦ 龙岗三院 → <strong>医疗诊断</strong>（辅助精准诊）</li>
+                    <li>⑧ 大芬美术馆 → <strong>艺术创作</strong>（规律生新画）</li>
+                  </ul>
+                </div>
+                <div class="bb-col">
+                  <div class="bb-col-title">巩固对算法的认识（IPO）</div>
+                  <div class="bb-ipo-step"><strong>输入（Input）</strong>：相关数据（关键词/路况/人脸/影像…）</div>
+                  <div class="bb-arrow">↓</div>
+                  <div class="bb-ipo-step">
+                    <strong>处理（Process）</strong>：按有序算法步骤计算<br />
+                    <span style="font-size:8.8pt;color:#333;">例 · 人脸识别三步：采集图像 → 抽取特征 → 比对特征库</span>
+                  </div>
+                  <div class="bb-arrow">↓</div>
+                  <div class="bb-ipo-step"><strong>输出（Output）</strong>：精准、高效的便利结果</div>
+                  <div class="bb-value-box">
+                    ★ 核心感悟 ★<br />
+                    算法在社会各领域扮演着重要角色<br />
+                    发挥着不可替代的作用！
+                  </div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- 九、教学反思与改进 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">九、教学反思与改进（预设关注点与Web应用打磨预案）</div>
+            <ol>
+              <li><strong>站前动画导学的节奏与交互打磨：</strong>8站均设有站前动画弹窗，时长需精准控制在<strong>20~25秒</strong>，画面明快、重点词高亮、配清晰童趣语音朗读；同时设置“看完进度条即亮起【开始体验】按钮（支持随时回看重播）”，既防止极少数学生未看动画直接跳过，又不拖慢40分钟整体节奏。</li>
+              <li><strong>“导学—评价”联动纠偏的贴心机制：</strong>后续开发Web应用时，学生站末评价题若首次答错，切忌只弹冰冷红叉，应弹出“小导游温馨科学提示”并附带<strong>【📺 回看刚刚的导学关键画面】</strong>快捷按钮，帮助学生在3秒内借助动画自主悟出正确答案，真正实现“以评促学”。</li>
+              <li><strong>差异化节奏与表达时间兜底：</strong>针对阅读或打字偏慢的学生，Web应用内置<strong>题目语音朗读小喇叭按钮</strong>，并在环节四提供“快捷关键词贴纸+简短自写”辅助填写个人理解，确保每名学生都能从容走完8站并获得充分的口头交流与正向成长反馈。</li>
+            </ol>
+          </td>
+        </tr>
+
+        <!-- 十、课时作业 -->
+        <tr>
+          <td colspan="4">
+            <div class="section-title">十、课时作业</div>
+            <p style="font-size:9.5pt;color:#333;margin-bottom:6px;"><em>设计说明：紧扣教材两大核心目标，鉴于课堂内8站已通过6种客观题型全面测评了8大应用，课后作业杜绝机械重复刷题，转为1道贴近龙岗周末生活的综合情景微表达（约4分钟）与1道趣味选做观察卡，附参考答案。</em></p>
+
+            <div class="hw-box">
+              <div class="sub-title" style="margin-top:0;">【必做题】“龙岗周末小导游”算法应用微介绍（约4分钟）</div>
+              <p><strong>情境：</strong>周末，外地来的表弟第一次来龙岗游玩，你们计划先在网上查查龙岗好玩的地方，再坐车去深圳大运中心周边逛逛，逛累了手机点份美食，再去湿地公园散步打卡，看到不认识的花草还想拍照查查名字。</p>
+              <p>请你当一回“龙岗算法小导游”，帮表弟完成以下2个小问题：</p>
+              <p><strong>1. 找一找应用与作用：</strong>这次周末游玩中，你们会用到今天体验过的哪 <strong>3类</strong> 算法应用？请写出应用名称，并用一句话告诉表弟它发挥了什么作用。</p>
+              <p style="padding-left:14px;">• 应用①：______________　作用：______________________________________________</p>
+              <p style="padding-left:14px;">• 应用②：______________　作用：______________________________________________</p>
+              <p style="padding-left:14px;">• 应用③：______________　作用：______________________________________________</p>
+              <p><strong>2. 讲一讲背后算法：</strong>从你上面写的3个应用中任选<strong>1个</strong>，仿照课堂上学到的“输入—处理—输出”，简单写一写它背后大致是怎么靠算法帮忙的：</p>
+              <p style="padding-left:14px;"><strong>输入：</strong>____________________ → <strong>处理：</strong>____________________ → <strong>输出：</strong>____________________</p>
+
+              <div class="hw-answer">
+                <strong>【参考答案与评价要点】</strong><br />
+                1. <strong>参考示例（写出任意3类且作用准确即可）：</strong><br />
+                • 应用①：<strong>搜索引擎</strong>——输入关键词，在海量信息中快速、准确地查找到龙岗好玩景点的介绍和攻略。<br />
+                • 应用②：<strong>交通出行</strong>——结合实时路况规划畅通省时的出行路线、查询周边剩余车位，让出行顺畅高效。<br />
+                • 应用③：<strong>图像识别</strong>（或<strong>在线购物</strong>、<strong>体育运动</strong>）——用手机拍照自动识别公园里不认识的花草植物名称（或推荐筛选美食并快捷配送 / 智慧步道刷脸打卡自动记录散步里程和时长）。<br />
+                2. <strong>参考示例（表述科学、逻辑连贯即可）：</strong><br />
+                • <em>例（交通出行）：</em>输入（出发地、大运中心目的地、实时路况）→ 处理（路径规划算法计算避开拥堵的最优路线）→ 输出（屏幕显示清晰导航路线和预计用时）。<br />
+                • <em>例（图像识别·识植物）：</em>输入（手机拍到的花草图像）→ 处理（提取花瓣叶片的形状、颜色等特征并与植物特征库比对）→ 输出（显示这种花草的名称和科普介绍）。
+              </div>
+            </div>
+
+            <div class="hw-box">
+              <div class="sub-title" style="margin-top:0;">【选做题】寻找我身边的“第9个算法应用”</div>
+              <p>在家里或龙岗的社区、地铁、商场里，留心找<strong>1个</strong>课本和今日8站之外的算法应用（如扫地机器人规划清扫路线、音乐软件猜你喜欢、智能门锁刷脸开锁、高铁刷脸检票等），向家人讲一讲它的作用，并写2句话记录下来：</p>
+              <p style="padding-left:14px;">• <strong>我找到的第9个应用：</strong>______________________________</p>
+              <p style="padding-left:14px;">• <strong>我对它的理解与它的作用：</strong>________________________________________________________</p>
+
+              <div class="hw-answer">
+                <strong>【参考示例】</strong><br />
+                • <strong>我找到的第9个应用：</strong>音乐软件里的“每日推荐歌单”。<br />
+                • <strong>我对它的理解与它的作用：</strong>它主要运用了推荐算法，根据我平时常听、收藏的歌曲数据，分析我的听歌偏好，自动为我筛选推送可能喜欢的新歌。它省去了我一首首翻找的时间，总能发现好听的音乐！
+              </div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    let isEditing = false;
+
+    function toggleEdit() {
+      isEditing = !isEditing;
+      const doc = document.getElementById("lessonDocument");
+      const btn = document.getElementById("toggleEditBtn");
+      doc.contentEditable = isEditing ? "true" : "false";
+      document.body.classList.toggle("editing-mode", isEditing);
+      btn.classList.toggle("active", isEditing);
+      btn.textContent = isEditing ? "✅ 结束在线编辑" : "✏️ 开启在线编辑";
+      if (isEditing) {
+        doc.focus();
+      }
+    }
+
+    function exportToWord() {
+      const content = document.getElementById("lessonDocument").innerHTML;
+      const styles = document.querySelector("style").innerHTML;
+      const htmlDoc = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office"
+              xmlns:w="urn:schemas-microsoft-com:office:word"
+              xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="utf-8" />
+          <title>课时教学设计——第4课《算法应用在龙岗》</title>
+          <style>
+            ${styles}
+            body { background: #fff; padding: 0; }
+            .page-sheet { width: 100%; padding: 0; box-shadow: none; }
+          </style>
+        </head>
+        <body>
+          <div class="page-sheet">${content}</div>
+        </body>
+        </html>
+      `;
+      const blob = new Blob(["\ufeff", htmlDoc], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "第4课_算法应用在龙岗_课时教学设计.doc";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

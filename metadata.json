@@ -1,0 +1,6 @@
+{
+  "name": "算法应用在龙岗 · 8站2D动画导学馆",
+  "description": "对应小学信息科技五年级第4课《算法应用在龙岗》的8个纯代码2D教学导学动画，涵盖搜索引擎、交通出行、在线购物、语言翻译、体育运动与人脸识别、图像识别、医疗诊断和艺术创作。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
